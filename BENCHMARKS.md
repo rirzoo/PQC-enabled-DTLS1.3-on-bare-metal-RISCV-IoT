@@ -163,6 +163,13 @@ and no pacing the numbers are the same within 0.6 %.
 Resumption variants (server-auth, rx8): psk_dhe_ke with the stock HRR cookie 4,525,832;
 psk_dhe_ke without the cookie 3,883,955 (production); psk_ke 2,633,121 (no forward secrecy).
 
+**N10 (2026-12-02), stock 1 s server RTO:** before the fix the client looped resending Finished
+and never finished (`evidence/n10_rto1_*`, server-auth, 8 slots). With the `dtls13.c` ACK fix,
+mutual auth on 2 slots with `DTLS_TIMEOUT_INIT=1` completes: full **39,899,837** (399 ms; 152
+datagrams seen, 83 ring drops, all server retransmits while the client computes), resumed
+4,157,229 (42 ms) (`evidence/n10_fix_rto1_*`). Production after the fix (`evidence/prod_n10_*`):
+full 22,057,451 (221 ms, within the ML-DSA sign spread), resumed 3,835,153 (38 ms), 0 drops.
+
 **I3 (2026-12-02):** the MAC's RX slots are uncached and the UDP payload is 2 bytes off word
 alignment, so the RX interrupt copied byte by byte (≈ 11.8 k cycles per 1.4 KB frame) and the
 2 hardware slots overflowed. Now it copies aligned words, the gateware has 8 RX slots

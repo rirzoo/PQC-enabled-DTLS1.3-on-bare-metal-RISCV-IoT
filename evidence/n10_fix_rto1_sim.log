@@ -1,0 +1,436 @@
+[warn] Epoll ADD(1) on fd 0 failed. Old events were 0; read change was 1 (add); write change was 0 (none); close change was 0 (none): Operation not permitted
+[jtagremote] loaded (0x1c531060)
+[gmii_ethernet] loaded (0x1c531060)
+[spdeeprom] loaded (addr = 0x0)
+[clocker] loaded
+[serial2tcp] loaded (0x1c531060)
+[serial2console] loaded (0x1c531060)
+[ethernet] loaded (0x1c531060)
+[xgmii_ethernet] loaded (0x1c531060)
+MDEBUG: Save time: -1, load_time: 0
+[clocker] sys_clk: freq_hz=1000000, phase_deg=0
+
+[1m        __   _ __      _  __[0m
+[1m       / /  (_) /____ | |/_/[0m
+[1m      / /__/ / __/ -_)>  <[0m
+[1m     /____/_/\__/\__/_/|_|[0m
+[1m   Build your hardware, easily![0m
+
+ (c) Copyright 2012-2025 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Dec  2 2026 12:26:43
+ BIOS CRC passed (a4bfb201)
+
+ LiteX git sha1: 5e429a5
+
+--=============== [1mSoC[0m ==================--
+[1mCPU[0m:		VexRiscv @ 1MHz
+[1mBUS[0m:		wishbone 32-bit @ 4GiB
+[1mCSR[0m:		32-bit data big ordering
+[1mROM[0m:		128.0KiB
+[1mSRAM[0m:		8.0KiB
+[1mMAIN-RAM[0m:	100.0MiB
+
+--========== [1mInitialization[0m ============--
+Ethernet init...
+Local IP: 192.168.1.50
+
+
+--============== [1mBoot[0m ==================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+Timeout
+Executing booted program at 0x40000000
+
+--============= [1mLiftoff![0m ===============--
+
+=== PQC-DTLS 1.3 RISC-V client ===
+Resolving server (192.168.1.100) via ARP...
+Server MAC resolved.
+Interrupt-driven RX enabled (ethmac irq 2).
+Starting DTLS 1.3 handshake (ML-KEM-512, ML-DSA-44)...
+[cyc] hs_start @2459440 [simclk ps=12756126000000]
+[io] TX 931 bytes ... @2672866
+[io] TX 931 bytes done
+[io] RX 144 bytes -> wolfSSL @2721044
+[io] TX 1004 bytes ... @2967543
+[io] TX 1004 bytes done
+[io] RX 847 bytes -> wolfSSL @3039030
+[io] RX 74 bytes -> wolfSSL @4977341
+[io] RX 77 bytes -> wolfSSL @5054064
+[io] RX 1400 bytes -> wolfSSL @5140049
+[io] RX 1400 bytes -> wolfSSL @5328136
+[io] RX 1307 bytes -> wolfSSL @5584244
+[io] RX 1400 bytes -> wolfSSL @10419331
+[io] RX 1092 bytes -> wolfSSL @10605295
+[io] RX 66 bytes -> wolfSSL @14341861
+[io] TX 1383 bytes ... @16045585
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @16259063
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @16458248
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @21600867
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @21773564
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @21937085
+[io] TX 66 bytes done
+[io] RX 847 bytes -> wolfSSL @22054398
+[io] RX 74 bytes -> wolfSSL @22066284
+[io] TX 40 bytes ... @22139087
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @22304170
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @22492353
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @22675561
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @22862644
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @23023348
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @23089650
+[io] TX 66 bytes done
+[io] RX 77 bytes -> wolfSSL @23119675
+[io] TX 40 bytes ... @23193261
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @23354282
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @23542499
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @23725755
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @23912845
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @24073585
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @24139843
+[io] TX 66 bytes done
+[io] RX 1400 bytes -> wolfSSL @24184726
+[io] TX 40 bytes ... @24356463
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @24517485
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @24705703
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @24888963
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @25076040
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @25236769
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @25302956
+[io] TX 66 bytes done
+[io] RX 1400 bytes -> wolfSSL @25345751
+[io] TX 40 bytes ... @25517263
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @25678242
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @25866438
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @26049697
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @26236806
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @26397556
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @26463814
+[io] TX 66 bytes done
+[io] RX 1307 bytes -> wolfSSL @26505713
+[io] TX 40 bytes ... @26671830
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @26836849
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @27024745
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @27207978
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @27395068
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @27555773
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @27622124
+[io] TX 66 bytes done
+[io] RX 1400 bytes -> wolfSSL @27664907
+[io] TX 40 bytes ... @27836239
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @27997218
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @28185388
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @28368647
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @28555696
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @28716442
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @28785152
+[io] TX 66 bytes done
+[io] RX 1092 bytes -> wolfSSL @28824957
+[io] TX 40 bytes ... @28973508
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @29134509
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @29322726
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @29505980
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @29693070
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @29853776
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @29920127
+[io] TX 66 bytes done
+[io] RX 66 bytes -> wolfSSL @29950065
+[io] TX 40 bytes ... @30023627
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @30184648
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @30372844
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @30556075
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @30743138
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @30906123
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @30972381
+[io] TX 66 bytes done
+[io] RX 847 bytes -> wolfSSL @31009801
+[io] RX 74 bytes -> wolfSSL @31021168
+[io] TX 40 bytes ... @31097594
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @31258614
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @31446820
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @31630251
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @31817271
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @31977933
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @32044234
+[io] TX 66 bytes done
+[io] RX 77 bytes -> wolfSSL @32074268
+[io] TX 40 bytes ... @32147854
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @32308875
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @32497045
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @32682534
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @32869605
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @33030337
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @33096640
+[io] TX 66 bytes done
+[io] RX 847 bytes -> wolfSSL @33134100
+[io] RX 74 bytes -> wolfSSL @33145525
+[io] TX 40 bytes ... @33221991
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @33383011
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @33571228
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @33754683
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @33941702
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @34102447
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @34168769
+[io] TX 66 bytes done
+[io] RX 77 bytes -> wolfSSL @34198799
+[io] TX 40 bytes ... @34272385
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @34437430
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @34625350
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @34808560
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @34995644
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @35156349
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @35222652
+[io] TX 66 bytes done
+[io] RX 190 bytes -> wolfSSL @35253759
+[io] TX 40 bytes ... @35388743
+[io] TX 40 bytes done
+[io] RX 40 bytes -> wolfSSL @35414626
+[io] RX 40 bytes -> wolfSSL @35467737
+[io] RX 40 bytes -> wolfSSL @35521492
+[io] RX 40 bytes -> wolfSSL @35575183
+[io] RX 190 bytes -> wolfSSL @35630346
+[io] TX 40 bytes ... @35709619
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @35870621
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @36058817
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @36242343
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @36432760
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @36593739
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @36660214
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @36689912
+[io] RX 40 bytes -> wolfSSL @36743503
+[io] RX 40 bytes -> wolfSSL @36797284
+[io] RX 40 bytes -> wolfSSL @36851101
+[io] RX 40 bytes -> wolfSSL @36904946
+[io] RX 40 bytes -> wolfSSL @36958727
+[io] RX 40 bytes -> wolfSSL @37012529
+[io] RX 40 bytes -> wolfSSL @37066330
+[io] RX 190 bytes -> wolfSSL @37121603
+[io] TX 40 bytes ... @37204374
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @37365356
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @37553527
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @37737053
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @37924425
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @38085418
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @38151895
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @38181864
+[io] TX 1383 bytes ... @38366556
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @38549452
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @38736118
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @38896663
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @38962368
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @38992109
+[io] RX 40 bytes -> wolfSSL @39044907
+[io] RX 190 bytes -> wolfSSL @39099348
+[io] TX 40 bytes ... @39181785
+[io] TX 40 bytes done
+[io] TX 1383 bytes ... @39341801
+[io] TX 1383 bytes done
+[io] TX 1339 bytes ... @39524680
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @39711394
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @39871933
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @39937415
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @39967194
+[io] RX 40 bytes -> wolfSSL @40020027
+[io] RX 40 bytes -> wolfSSL @40073111
+[io] RX 40 bytes -> wolfSSL @40126193
+[io] RX 40 bytes -> wolfSSL @40179214
+[io] RX 40 bytes -> wolfSSL @40232256
+[io] RX 40 bytes -> wolfSSL @40285334
+[io] RX 40 bytes -> wolfSSL @40338440
+[io] RX 40 bytes -> wolfSSL @40391482
+[io] TX 1339 bytes ... @40571135
+[io] TX 1339 bytes done
+[io] TX 1383 bytes ... @40757870
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @40918414
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @40984211
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @41014240
+[io] TX 1383 bytes ... @41198474
+[io] TX 1383 bytes done
+[io] TX 1109 bytes ... @41359105
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @41424836
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @41454912
+[io] RX 40 bytes -> wolfSSL @41507505
+[io] RX 40 bytes -> wolfSSL @41560286
+[io] RX 40 bytes -> wolfSSL @41613067
+[io] RX 40 bytes -> wolfSSL @41665908
+[io] RX 40 bytes -> wolfSSL @41718755
+[io] RX 40 bytes -> wolfSSL @41771580
+[io] RX 40 bytes -> wolfSSL @41824361
+[io] RX 40 bytes -> wolfSSL @41877184
+[io] RX 40 bytes -> wolfSSL @41930005
+[io] TX 1109 bytes ... @42087164
+[io] TX 1109 bytes done
+[io] TX 66 bytes ... @42152986
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @42183038
+[io] TX 66 bytes ... @42250704
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @42280775
+[cyc] hs_end @42359277 [simclk ps=52657288000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 39899837 (rx-isr 269767, transport-idle 0)
+  rx datagrams: 152 seen, 83 ring drops, 0 MAC drops
+  handshake time: 39928 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_512
+[io] TX 56 bytes ... @42437201
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 40 bytes -> wolfSSL @42475065
+[io] RX 40 bytes -> wolfSSL @42527372
+[io] RX 40 bytes -> wolfSSL @42579653
+[io] RX 59 bytes -> wolfSSL @42632103
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-512, ML-DSA-44)...
+[cyc] rs_start @44306284 [simclk ps=54603286000000]
+[io] TX 1136 bytes ... @44871321
+[io] TX 1136 bytes done
+[io] RX 885 bytes -> wolfSSL @44937554
+[io] RX 36 bytes -> wolfSSL @46984608
+[io] RX 66 bytes -> wolfSSL @47054554
+[io] TX 66 bytes ... @47970434
+[io] TX 66 bytes done
+[io] RX 885 bytes -> wolfSSL @48087580
+[io] RX 36 bytes -> wolfSSL @48099120
+[io] TX 40 bytes ... @48168872
+[io] TX 40 bytes done
+[io] TX 66 bytes ... @48212282
+[io] TX 66 bytes done
+[io] RX 66 bytes -> wolfSSL @48242273
+[io] TX 40 bytes ... @48314546
+[io] TX 40 bytes done
+[io] TX 66 bytes ... @48357916
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @48387649
+[cyc] rs_end @48463513 [simclk ps=58761542000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 4157229 (rx-isr 21257, transport-idle 0)
+  rx datagrams: 10 seen, 0 ring drops, 0 MAC drops
+  resumed time: 4184 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_512
+[io] TX 56 bytes ... @48539091
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @48578377
+[io] TX 40 bytes ... @48704819
+[io] TX 40 bytes done
+[io] RX 40 bytes -> wolfSSL @48730819
+[io] RX 40 bytes -> wolfSSL @48782563
+[io] RX 59 bytes -> wolfSSL @48834992
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+=== session done ===
+

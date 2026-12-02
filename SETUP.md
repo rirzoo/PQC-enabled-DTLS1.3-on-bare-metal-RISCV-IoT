@@ -268,8 +268,9 @@ terminal). See `BENCHMARKS.md` § ML-DSA-44.
 - **Handshake stalls with the server retransmitting a flight indefinitely**: the stock MAC has
   2 RX slots, and the simulated PHY delivers a server flight faster, relative to the core, than
   real Ethernet would. Run the server with pacing (`DTLS_PACE_US=5000`, the `sim_run.sh` default).
-  With the stock 1 s server retransmit timer (`DTLS_TIMEOUT_INIT=1`), the slow sim also trips a
-  client retransmit loop (`ROADMAP.md` N10), so keep `DTLS_TIMEOUT_INIT=50`.
+  With the stock 1 s server retransmit timer (`DTLS_TIMEOUT_INIT=1`), the handshake still
+  completes, but the server resends its flight several times while the slow sim computes, so the
+  cycle counts include those retransmits. Keep `DTLS_TIMEOUT_INIT=50` for measurements.
 - **`litex_sim` fails with Migen `ClockDomain` errors or `ModuleNotFoundError`**: the system
   Python is 3.14. Build the gateware with `scripts/build_gateware.sh`, which uses a Python 3.12
   venv.

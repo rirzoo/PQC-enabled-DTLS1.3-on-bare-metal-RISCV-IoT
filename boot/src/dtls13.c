@@ -2643,7 +2643,7 @@ static void Dtls13PrintRtxRecord(Dtls13RtxRecord* r)
 }
 #endif /* WOLFSSL_DEBUG_TLS */
 
-static void Dtls13RtxRemoveRecord(WOLFSSL* ssl, w64wrapper epoch,
+static int Dtls13RtxRemoveRecord(WOLFSSL* ssl, w64wrapper epoch,
     w64wrapper seq)
 {
     Dtls13RtxRecord *r, **prevNext;
@@ -2662,13 +2662,13 @@ static void Dtls13RtxRemoveRecord(WOLFSSL* ssl, w64wrapper epoch,
 #endif /* WOLFSSL_DEBUG_TLS */
             Dtls13RtxRecordUnlink(ssl, prevNext, r);
             Dtls13FreeRtxBufferRecord(ssl, r);
-            return;
+            return 1;
         }
         prevNext = &r->next;
         r = r->next;
     }
 
-    return;
+    return 0;
 }
 
 int Dtls13DoScheduledWork(WOLFSSL* ssl)
@@ -2791,6 +2791,7 @@ int DoDtls13Ack(WOLFSSL* ssl, const byte* input, word32 inputSize,
     int ret;
 #endif
     int i;
+    int removed = 0;
 
     if (inputSize < OPAQUE16_LEN)
         return BUFFER_ERROR;
@@ -2810,7 +2811,7 @@ int DoDtls13Ack(WOLFSSL* ssl, const byte* input, word32 inputSize,
         ato64(ackMessage + i, &epoch);
         ato64(ackMessage + i + OPAQUE64_LEN, &seq);
         WOLFSSL_MSG_EX("epoch %d seq %d", epoch, seq);
-        Dtls13RtxRemoveRecord(ssl, epoch, seq);
+        removed |= Dtls13RtxRemoveRecord(ssl, epoch, seq);
     }
 
     /* last client flight was completely acknowledged by the server. Handshake
@@ -2841,7 +2842,13 @@ int DoDtls13Ack(WOLFSSL* ssl, const byte* input, word32 inputSize,
     /* TODO: be more smart about when doing retransmission looking in the
        retransmission queue or based on the type of message removed from the
        seen record list */
-    if (ssl->dtls13Rtx.rtxRecords != NULL)
+    /* PQC-DTLS N10: only an ACK that acknowledged something triggers a
+       retransmit. A stale ACK (for a record number no longer tracked, see
+       DTLS13_RETRANS_RN_SIZE) used to resend the flight, the peer ACKed that
+       copy, and with more than DTLS13_RETRANS_RN_SIZE copies in flight the
+       client looped in WAIT_FINISHED_ACK forever. Lost records are still
+       covered by the retransmission timer. */
+    if (removed && ssl->dtls13Rtx.rtxRecords != NULL)
         ssl->dtls13Rtx.retransmit = 1;
 
     return 0;
