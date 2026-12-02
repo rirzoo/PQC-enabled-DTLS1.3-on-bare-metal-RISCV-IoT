@@ -12,7 +12,13 @@
 
 #define NO_TIME_H
 #define WOLFSSL_NO_CLOCK
-#define NO_ASN_TIME
+// No RTC on the device. NO_ASN_TIME would also force NO_SESSION_CACHE (settings.h:
+// "client session cache requires time"), which compiles out wolfSSL_get1_session /
+// set_session and so ticket resumption (N1). Instead: keep time, skip all cert
+// date checks (NO_ASN_TIME_CHECK, same behaviour as before), and take the clock
+// from timer0 via USER_TICKS: LowResTimer() and TimeNowInMilliseconds() in dtls_io.c.
+#define NO_ASN_TIME_CHECK
+#define USER_TICKS
 
 /* user_settings.h */
 #define WOLFSSL_NO_SOCK
@@ -29,7 +35,15 @@
 #define SINGLE_THREADED             // No threading support needed
 #define NO_ERROR_STRINGS            // Save space by removing error strings
 #define WOLFSSL_SMALL_SESSION_CACHE // Smaller session cache
-// #define NO_OLD_TLS                  // Only support TLS 1.2+
+// TLS 1.3 / DTLS 1.3 only, SHA-256 suites only (ROADMAP I2, as in the reference blog):
+// without these wolfSSL keeps MD5 + SHA-1 + SHA-384 + SHA-512 running transcript hashes
+// next to SHA-256 on every handshake message (5.1M cycles in the profile).
+#define NO_OLD_TLS
+#define WOLFSSL_NO_TLS12
+#define NO_MD5
+#define NO_SHA
+#define NO_RSA
+#define NO_DSA
 #define WOLFSSL_TLS13
 #define HAVE_TLS_EXTENSIONS
 
@@ -51,19 +65,16 @@
 // Firmware is the DTLS client; it must supply LowResTimer() (seconds) because
 // NO_ASN_TIME disables wolfSSL's built-in timer. Provided in boot/dtls_io.c.
 
-#define WC_RSA_PSS
 #define NO_DH                       // Disable DH to save space
 
-#define HAVE_X25519
-#define HAVE_CURVE25519
 #define WOLFSSL_SHA256
-#define WOLFSSL_SHA512
-#define HAVE_ECC             // Enable ECC
-#define HAVE_ED25519         // Enable ED25519
-#define HAVE_RSA             // Enable RSA
 #define HAVE_AESGCM          // Enable AES-GCM
-#define WC_RSA_BLINDING      // Enable RSA blinding
-#define ECC_TIMING_RESISTANT // Make ECC resistant to timing attacks
+// Record cipher = ChaCha20-Poly1305 (main.c offers only TLS13-CHACHA20-POLY1305-SHA256
+// when these are defined). Measured on this core: 84 cycles/byte vs 3,918 for AES-GCM,
+// whose T-tables wolfSSL makes cache-line-touching on RISC-V (WOLFSSL_AES_TOUCH_LINES);
+// full handshake 63.3M -> 21.4M cycles. Constant-time ARX, no tables. ROADMAP.md I1.
+#define HAVE_CHACHA
+#define HAVE_POLY1305
 
 #define WOLFSSL_WC_MLKEM
 #define WOLFSSL_HAVE_MLKEM
@@ -74,20 +85,33 @@
 #define WOLFSSL_MLKEM_ENCAPSULATE_SMALL_MEM
 #define WOLFSSL_MLKEM_MAKEKEY_SMALL_MEM
 
-/* ML-DSA (Dilithium) — PQ server-cert authentication (client verifies only).
- * Pairs with ML-KEM-512; the server presents an ML-DSA-44 cert. SHA3/SHAKE is
- * already enabled above for ML-KEM (ML-DSA's hash dependency). */
+/* ML-DSA (Dilithium): PQ MUTUAL auth (production, DTLS_MUTUAL_AUTH via make MUTUAL_AUTH=1). Pairs with ML-KEM-512.
+ * The client both VERIFIES the server's ML-DSA-44 cert and SIGNS its own
+ * CertificateVerify with an embedded ML-DSA-44 client key, so the full sign path
+ * must be compiled in (WOLFSSL_DILITHIUM_VERIFY_ONLY is deliberately NOT set).
+ * SHA3/SHAKE is already enabled above for ML-KEM (ML-DSA's hash dependency).
+ * Note: WOLFSSL_DILITHIUM_SIGN_SMALL_MEM would shrink sign RAM but is
+ * "considerably slower" — main_ram is 100 MiB (2 MiB stack / 16 MiB heap), so we
+ * keep the fast full-mem sign; enable SIGN_SMALL_MEM only if sign overflows stack. */
 #define HAVE_DILITHIUM
 #define WOLFSSL_WC_DILITHIUM
-#define WOLFSSL_DILITHIUM_VERIFY_ONLY      // client never signs -> drop keygen+sign code
-#define WOLFSSL_DILITHIUM_VERIFY_SMALL_MEM // small-stack friendly (WOLFSSL_SMALL_STACK on)
+#ifndef DTLS_MUTUAL_AUTH                   // server-auth only build (MUTUAL_AUTH=0, as in the
+#define WOLFSSL_DILITHIUM_VERIFY_ONLY      // reference blog's WOLFSSL_NO_CLIENT_AUTH): client never
+#define WOLFSSL_NO_CLIENT_AUTH             // signs -> drop ML-DSA keygen/sign + client-cert code.
+#endif                                     // Production is MUTUAL_AUTH=1 (problem statement).
+#define WOLFSSL_DILITHIUM_VERIFY_SMALL_MEM // verify uses less memory (WOLFSSL_SMALL_STACK on)
+
+// ECC P-256 stays compiled in only because wolfSSL 5.8.4 will not build TLS 1.3 without
+// ECC/EdDSA (ssl.c "No cipher suites" #error; WOLFSSL::pkCurveOID is ECC-gated but the
+// ML-DSA sig-algo match uses it). Not on the hot path: the only key share is ML-KEM-512.
+#define HAVE_ECC
+#define WOLFSSL_HAVE_SP_ECC
+#define HAVE_ECC256
+#define ECC_TIMING_RESISTANT
 
 #define HAVE_HKDF
+#define HAVE_SESSION_TICKET   // TLS 1.3 tickets -> resumed handshake skips cert + 2 ML-DSA verifies (N1)
 #define WOLFSSL_KEY_GEN
-#define WOLFSSL_HAVE_SP_RSA
-
-#define WOLFSSL_HAVE_SP_ECC
-#define HAVE_ECC256 // specifically enable secp256r1
 
 // debug support - OFF by default: on the 1 MHz sim every log line is a slow UART
 // write, which dominates handshake time. Re-enable a single line to debug.

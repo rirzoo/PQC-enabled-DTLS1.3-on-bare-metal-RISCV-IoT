@@ -1,0 +1,90 @@
+[warn] Epoll ADD(1) on fd 0 failed. Old events were 0; read change was 1 (add); write change was 0 (none); close change was 0 (none): Operation not permitted
+[jtagremote] loaded (0x51d1060)
+[gmii_ethernet] loaded (0x51d1060)
+[spdeeprom] loaded (addr = 0x0)
+[clocker] loaded
+[serial2tcp] loaded (0x51d1060)
+[serial2console] loaded (0x51d1060)
+[ethernet] loaded (0x51d1060)
+[xgmii_ethernet] loaded (0x51d1060)
+MDEBUG: Save time: -1, load_time: 0
+[clocker] sys_clk: freq_hz=1000000, phase_deg=0
+
+[1m        __   _ __      _  __[0m
+[1m       / /  (_) /____ | |/_/[0m
+[1m      / /__/ / __/ -_)>  <[0m
+[1m     /____/_/\__/\__/_/|_|[0m
+[1m   Build your hardware, easily![0m
+
+ (c) Copyright 2012-2025 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Dec  2 2026 12:26:43
+ BIOS CRC passed (a4bfb201)
+
+ LiteX git sha1: 5e429a5
+
+--=============== [1mSoC[0m ==================--
+[1mCPU[0m:		VexRiscv @ 1MHz
+[1mBUS[0m:		wishbone 32-bit @ 4GiB
+[1mCSR[0m:		32-bit data big ordering
+[1mROM[0m:		128.0KiB
+[1mSRAM[0m:		8.0KiB
+[1mMAIN-RAM[0m:	100.0MiB
+
+--========== [1mInitialization[0m ============--
+Ethernet init...
+Local IP: 192.168.1.50
+
+
+--============== [1mBoot[0m ==================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+Timeout
+Executing booted program at 0x40000000
+
+--============= [1mLiftoff![0m ===============--
+
+=== PQC-DTLS 1.3 RISC-V client ===
+Resolving server (192.168.1.100) via ARP...
+Server MAC resolved.
+Interrupt-driven RX enabled (ethmac irq 2).
+[bench] begin
+[kat] sha256,0,13994447
+[kat] hmac_sha256,0,259721
+[kat] hkdf,0,290737
+[kat] sha3,0,94228014
+[kat] shake128,0,15098458
+[kat] shake256,0,18364872
+[kat] chacha,0,47246948
+[kat] poly1305,0,2015991
+[kat] chacha20_poly1305_aead,0,357174
+[kat] mlkem,0,30822097
+[kat] mldsa,0,97166938
+[io] TX 1400 bytes ... @12345678
+[bench] printf_io_line,3685
+[bench] sha256_1KiB,147326
+[bench] keccak_f1600_x1,26296
+[bench] keccak_f1600_x10,237817
+[bench] aesgcm128_setkey,81032
+[bench] aesgcm128_enc_1KiB,4022196
+[bench] chacha20poly1305_enc_1KiB,86100
+[bench] mlkem512_keygen,759690
+[bench] mlkem512_encap,980880
+[bench] mlkem512_decap,1057749
+[bench] mlkem512_keygen,758806
+[bench] mlkem512_encap,980583
+[bench] mlkem512_decap,1057512
+[bench] mldsa44_cert_verify,3905172
+[bench] mldsa44_cert_verify,3906073
+[bench] mldsa44_privkey_decode,34690
+[bench] mldsa44_sign,4415486
+[bench] mldsa44_sign,5675359
+[bench] mldsa44_sign,9705072
+[bench] mldsa44_sign,4415925
+[bench] mldsa44_sign,9375507
+[bench] mldsa44_verify_raw,3220938
+[bench] verify ret=0 res=0
+[bench] end
+

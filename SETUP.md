@@ -8,10 +8,11 @@ they differ.
 ## What you'll end up with
 
 - A LiteX simulated SoC (VexRiscv `standard`, rv32im) built with `litex_sim` (Verilator).
-- Firmware (`boot/boot.bin`) linking wolfSSL/wolfCrypt: a DTLS 1.3 client doing an **ML-KEM-512**
-  key exchange and verifying a post-quantum **ML-DSA-44 (Dilithium2)** server certificate
-  (verify-only). RX is interrupt-driven by default (an ethmac ISR drains the MAC during crypto —
-  the production config selected by the transport benchmark).
+- Firmware (`boot/boot.bin`) linking wolfSSL/wolfCrypt. It is a DTLS 1.3 client that runs an
+  **ML-KEM-512** key exchange with **mutual ML-DSA-44 (Dilithium2)** authentication: it checks the
+  server's certificate and sends its own. Records use ChaCha20-Poly1305. After the first
+  handshake, the client resumes with a DTLS 1.3 ticket. RX is interrupt-driven: an ethmac ISR
+  drains the MAC while crypto runs.
 - A Linux-side DTLS 1.3 server (`host/server_dtls`) built against a locally-compiled wolfSSL.
 - A `tap0` bridge carrying UDP/DTLS between the two over real Linux networking.
 
@@ -68,17 +69,24 @@ Do **not** pass `--gcc=riscv` (see the toolchain note above).
 
 ## 4. Generate the simulated SoC (with Ethernet)
 
-All `litex_sim` invocations from here on **must use the same flag set** — a mismatch between
-the run that generates `build/sim`'s headers and the run that loads firmware produces a CSR
-map the firmware doesn't match (silent hardware-not-found bugs).
+`scripts/build_gateware.sh` uses the exact `litex_sim` flags for the production SoC: the stock
+LiteX SoC with 2 MAC RX slots. It builds the Verilator model and the generated headers under
+`build/sim/`. Migen fails on Python 3.14, so the script creates a Python 3.12 venv in
+`build/py312` with `uv` (install `uv` first).
 
 ```
-FLAGS="--cpu-type=vexriscv --cpu-variant=standard --integrated-main-ram-size=0x06400000 --with-ethernet --csr-json csr.json"
-
-litex-env/bin/litex_sim $FLAGS --non-interactive
-# Kill it (Ctrl+C) once you see the software libs finish building — you don't need the sim
-# to actually run yet, just the header/library generation under build/sim/.
+scripts/build_gateware.sh
 ```
+
+It prints `gateware ok` when the model and headers are in place. `RX_SLOTS=8
+scripts/build_gateware.sh` builds an 8-slot model, which is only a sensitivity check.
+
+The script passes `--ram-init=boot/boot.bin`, so a firmware image has to exist first. On a fresh
+clone there is none yet, and that bootstrap is not scripted.
+
+Every `litex_sim` run must use the same flags. If the run that generates the headers and the
+model that runs the firmware differ, the firmware gets a CSR map that doesn't match the
+hardware.
 
 Sanity check: `grep -c ethmac build/sim/software/include/generated/csr.h` should print a
 number > 0.
@@ -108,7 +116,8 @@ git checkout v5.8.4-stable   # or the current release; verified against 5.8.4
 ./autogen.sh
 ./configure --enable-tls13 --enable-dtls --enable-dtls13 --enable-dtls-frag-ch \
     --enable-mlkem --enable-dilithium --enable-certgen --enable-keygen \
-    --enable-experimental --enable-curve25519 --enable-ed25519
+    --enable-experimental --enable-curve25519 --enable-ed25519 \
+    --enable-session-ticket CPPFLAGS="-DWOLFSSL_DTLS13_NO_HRR_ON_RESUME"
 make -j"$(nproc)"
 cd ../..
 ```
@@ -119,22 +128,31 @@ rejected by `configure`; it needs `--enable-dtls --enable-tls13` alongside it.
 `--enable-dilithium --enable-certgen --enable-keygen` are needed for the **ML-DSA-44** server
 authentication: the host mints and serves an ML-DSA-signed cert, and `scripts/gen_certs.sh`
 (step 7) links this build to generate it (the system OpenSSL cannot mint ML-DSA certs).
+`--enable-session-ticket` lets the server issue resumption tickets. `WOLFSSL_DTLS13_NO_HRR_ON_RESUME`
+lets it skip the cookie round trip when a client resumes with a valid ticket.
 
-## 7. Generate the server certificate (ML-DSA-44)
+## 7. Generate the certificates (ML-DSA)
 
-The repo tracks the server's public cert (`host/certs/server-cert.{pem,der}`) and the
-firmware's embedded copy of it (`boot/certs.h`), but **not** the private key — so you must
-regenerate a matching ML-DSA-44 key + cert pair. The certificate is post-quantum
-(**ML-DSA-44 / Dilithium2**), which the system OpenSSL 3.2 cannot mint, so a helper script
-compiles and runs `scripts/gen_mldsa_cert.c` against the host wolfSSL you built in step 6:
+Auth is mutual, so there are two ML-DSA-44 identities. The repo tracks the public server cert
+(`host/certs/server-cert.{pem,der}`) and the firmware's copy of it (`boot/certs.h`), but no
+private keys. You have to regenerate both key pairs. The system OpenSSL 3.2 can't mint ML-DSA
+certs, so a helper script compiles and runs `scripts/gen_mldsa_cert.c` against the host wolfSSL
+you built in step 6:
 
 ```
 scripts/gen_certs.sh
 ```
 
-This regenerates, in one step: `host/certs/server-key.pem` (private, gitignored),
-`host/certs/server-cert.{pem,der}`, and the firmware's trust anchor `boot/certs.h` (the DER
-embedded as `server_cert_der[]`). Then rebuild the firmware so it embeds the new cert:
+It writes:
+- the server identity: `host/certs/server-key.pem` (private, gitignored),
+  `host/certs/server-cert.{pem,der}`, and the firmware's trust anchor `boot/certs.h`;
+- the client identity: `host/certs/client-{key,cert}.*` and `boot/client_certs.h`, which embeds
+  the client's certificate and private key into the firmware. That header is gitignored.
+  Embedding a private key in the firmware image is a demo posture, not secure key storage;
+- ML-DSA-65 and ML-DSA-87 server identities in `host/certs/mldsa65/`, `host/certs/mldsa87/` and
+  `boot/certs_mldsa65.h`, `boot/certs_mldsa87.h`, for the higher security levels.
+
+Then rebuild the firmware so it embeds the new certs:
 
 ```
 cd boot && make clean && make && cd ..
@@ -154,40 +172,44 @@ gcc server_dtls.c -I wolfssl -L wolfssl/src/.libs -lwolfssl \
 cd ..
 ```
 
-(`scripts/run_phaseB.sh`, below, does this step for you automatically on every run.)
-
 ## 9. Run it
 
-### Option A — full DTLS 1.3 handshake (recommended)
+### Option A — full handshake + resumption, no sudo (recommended)
 
 ```
-bash scripts/run_phaseB.sh
+scripts/hs_run.sh <name> [make args]
 ```
 
-Run this directly in your terminal, not through anything that isn't an interactive TTY — it
-calls `sudo -v` up front, which needs a real password prompt to succeed. It caches your `sudo`
-credentials, brings up `tap0` (192.168.1.100/24),
-(re)builds and starts `host/server_dtls`, starts `tcpdump`, launches `litex_sim` with
-`--ram-init=boot/boot.bin`, waits for `HANDSHAKE COMPLETE` + the app-data round trip, tears
-everything down, and prints the server log / sim UART tail / pcap summary. Evidence lands in
-`evidence/phaseB_*`.
+It does a clean firmware build with the given `make` arguments, then runs `scripts/sim_run.sh`.
+That script re-runs itself inside an unprivileged user and network namespace (`unshare -rn`),
+creates `tap0` there, starts `host/server_dtls` and `tcpdump`, and runs the Verilator model. No
+`sudo` needed, and the real network is never touched. Output goes to `evidence/<name>_sim.log`,
+`evidence/<name>_server.log` and `evidence/<name>.pcap`.
 
-Look for, on the sim UART: `*** DTLS 1.3 HANDSHAKE COMPLETE ***` / cipher
-`TLS13-AES128-GCM-SHA256` / group `ML_KEM_512`; on the server: `*** DTLS 1.3 handshake
-complete ***` with the same cipher/group.
+The server settings default to the production simulation setup. Override them from the
+environment:
+- `DTLS_MUTUAL=1`: request and verify the client's ML-DSA certificate.
+- `DTLS_PACE_US=5000`: 5 ms between server datagrams. The sim runs about 50× slower than a
+  100 MHz part, but its PHY still delivers about a byte per cycle, so an unpaced server flight
+  arrives faster than 2 RX slots can drain. 5 ms of wall time is about 0.1 ms of device time,
+  one frame time at 100 Mbps.
+- `DTLS_TIMEOUT_INIT=50`: the server's retransmit timer, scaled the same way (about 1 s of
+  device time).
+- `DTLS_NO_HRR_ON_RESUME=1`: no cookie round trip when resuming with a valid ticket.
 
-### Option B — manual, step by step (for understanding or debugging)
+On the sim UART, look for `handshake cycles:` and `resumed cycles:`, cipher
+`TLS13-CHACHA20-POLY1305-SHA256`, group `ML_KEM_512` and `session reused: yes`. The server log
+shows `resumed: yes` and `client auth: verified ML-DSA-44 client cert (mutual auth)` for both
+sessions.
+
+### Option B — rerun the current image
 
 ```
-sudo ip tuntap add mode tap tap0
-sudo ip addr add 192.168.1.100/24 dev tap0
-sudo ip link set dev tap0 up
-
-cd host && ./server_dtls 192.168.1.100 &   # listens on 192.168.1.100:11111
-cd ..
-
-litex-env/bin/litex_sim $FLAGS --ram-init=boot/boot.bin   # $FLAGS from step 4; self-sudos to open tap0
+scripts/sim_run.sh <name> [timeout_s] --server --pcap
 ```
+
+Runs the current `boot/boot.bin` without rebuilding. Read the script for the individual steps
+(tap setup, server, tcpdump, model).
 
 ### Option C — headless bench (no sudo, no tap, no ethernet)
 
@@ -211,16 +233,24 @@ Reads `boot/boot.elf` via `riscv64-linux-gnu-size -A` and scrapes handshake late
 newest `evidence/phaseB_sim.log`. See `BENCHMARKS.md` for the current numbers and how to read
 them.
 
-To reproduce the **ML-DSA-44 transport benchmark** (the controlled 2×2 matrix that selected the
-interrupt-RX / `nrxslots=2` production config over polling + server pacing):
-
 ```
-bash scripts/run_mldsa_bench.sh    # needs sudo/tty; drives all four cells
+scripts/hs_run.sh prod                                       # production config
+python3 scripts/perf_check.py prod evidence/prod_sim.log     # against evidence/perf_budget.csv
+tshark -r evidence/prod.pcap -q -z expert                    # dissector errors
+scripts/hs_run.sh kat KAT=1                                  # wolfCrypt known-answer tests on the target
+python3 scripts/perf_check.py kat evidence/kat_sim.log
 ```
 
-It rebuilds the firmware per cell, compiles the Verilator model once per RX-slot count, runs
-each cell, and writes `evidence/mldsa_bench.csv` plus per-cell logs/pcaps. See `BENCHMARKS.md`
-§ ML-DSA-44 for the results and the cell-B1 selection.
+`perf_check.py` fails when a budget is exceeded beyond its tolerance, on any dropped datagram, or
+on any failed KAT. Given several logs, it checks the worst value. Firmware knobs (`make`
+arguments): `MUTUAL_AUTH=0` for server-auth only, `RESUME=0` for no resumption, `CYCLE_BENCH=1`
+for per-operation cycle counts, `PROFILE=1` for PC sampling (read with `scripts/prof_report.py`).
+`KEM=768|1024` and `DSA=65|87` select higher NIST levels (server: `DTLS_CERT_DIR=certs/mldsa65`
+or `certs/mldsa87`). These are not measured yet.
+
+The earlier ML-DSA-44 transport benchmark (interrupt vs polled RX, RX-slot counts) predates the
+current setup. You can still rerun it with `bash scripts/run_mldsa_bench.sh` (needs sudo and a
+terminal). See `BENCHMARKS.md` § ML-DSA-44.
 
 ## Troubleshooting
 
@@ -235,10 +265,11 @@ each cell, and writes `evidence/mldsa_bench.csv` plus per-cell logs/pcaps. See `
   rebuild firmware with the exact same `$FLAGS`.
 - **CFLAGS/`user_settings.h` changes don't seem to take effect** — `boot/Makefile`'s `.o`
   files don't rebuild on a flag-only change; `make clean` first.
-- **Handshake stalls with the server retransmitting a flight indefinitely** — the simulated
-  liteeth MAC has few RX slots and can drop the tail of a fast burst while the ~1 MHz client
-  is busy in crypto. The default firmware handles this with **interrupt-driven RX**
-  (`boot/Makefile` `DTLS_RX_IRQ ?= 1`): the ethmac ISR drains the MAC even mid-crypto, so no
-  server pacing is needed (`server_dtls` defaults to `DTLS_PACE_US=0`). If you build the polled
-  firmware instead (`make DTLS_RX_IRQ=0`), re-enable pacing on the server —
-  `DTLS_PACE_US=25000 ./server_dtls 192.168.1.100` — or it will stall as above.
+- **Handshake stalls with the server retransmitting a flight indefinitely**: the stock MAC has
+  2 RX slots, and the simulated PHY delivers a server flight faster, relative to the core, than
+  real Ethernet would. Run the server with pacing (`DTLS_PACE_US=5000`, the `sim_run.sh` default).
+  With the stock 1 s server retransmit timer (`DTLS_TIMEOUT_INIT=1`), the slow sim also trips a
+  client retransmit loop (`ROADMAP.md` N10), so keep `DTLS_TIMEOUT_INIT=50`.
+- **`litex_sim` fails with Migen `ClockDomain` errors or `ModuleNotFoundError`**: the system
+  Python is 3.14. Build the gateware with `scripts/build_gateware.sh`, which uses a Python 3.12
+  venv.

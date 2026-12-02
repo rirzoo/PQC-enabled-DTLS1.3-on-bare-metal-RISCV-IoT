@@ -1,0 +1,32 @@
+metric,config,budget_cycles,tol_pct,measured_on,source,note
+printf_io_line,prod,4935,25,2026-12-02,bench_ops_base,one [io] UART line (logging cost)
+sha256_1KiB,prod,157753,2,2026-12-02,ops_i2,same code as before I2; 4 KiB I$ placement moves it +-6% between builds
+sha512_1KiB,pre_i2,468275,2,2026-12-02,bench_ops_base,SHA-384/512 transcript (removable) (not compiled since I2)
+keccak_f1600_x1,prod,26256,2,2026-12-02,bench_ops_base,one Keccak-f[1600] permutation
+keccak_f1600_x10,prod,237701,2,2026-12-02,bench_ops_base,10 permutations (incl. absorb)
+aesgcm128_setkey,prod,81288,2,2026-12-02,bench_ops_base,touch-lines AES + bit-serial GHASH
+aesgcm128_enc_1KiB,prod,4012366,2,2026-12-02,bench_ops_base,3918 cycles/byte (AES_TOUCH_LINES)
+chacha20poly1305_enc_1KiB,prod,86197,2,2026-12-02,ops_prod_chacha,84 cycles/byte (production record cipher)
+mlkem512_keygen,prod,761722,2,2026-12-02,bench_ops_base,ClientHello key share
+mlkem512_encap,prod,982873,2,2026-12-02,bench_ops_base,server-side op (reference)
+mlkem512_decap,prod,1069614,2,2026-12-02,bench_ops_base,ServerHello
+mldsa44_cert_verify,prod,3796922,2,2026-12-02,bench_ops_base,DER parse + 1 ML-DSA-44 verify
+mldsa44_sign,mutual,10631917,5,2026-12-02,bench_ops_mutual,WORST of 5 samples (rejection sampling; mean 7.22M)
+handshake_compute,aes_gcm,58158345,15,2026-12-02,base_aes,handshake minus transport idle; AES dup-decrypts make it noisy
+handshake_total,aes_gcm,63315169,30,2026-12-02,base_aes,includes wall-clock-timer idle -> informational
+handshake_compute,mutual_chacha,33023346,15,2026-12-02,mutual_chacha,MUTUAL_AUTH=1 + ChaCha; sign is variable
+handshake_compute,pre_i2,18461126,10,2026-12-02,prod_chacha,ChaCha before I2 (legacy MD5/SHA-1/SHA-384/SHA-512 transcripts)
+handshake_compute,pre_i3,13696798,10,2026-12-02,i3_slots16,I2: TLS1.3-only + SHA-256 suites only; worst of prod_i2/i3_slots8/i3_slots16
+handshake_compute,server_auth_rx8,12841818,10,2026-12-02,n1_dhe,N1 build (session cache + USER_TICKS); worst of n1_dhe/n1_dhe_nohrr/prod_n1
+handshake_total,pre_i3,21696602,30,2026-12-02,prod_chacha,blog full = 21008301; I2 runs 25.8-26.5M: HW RX drops + server RTO luck (ROADMAP I3)
+handshake_total,server_auth_rx8,12841818,10,2026-12-02,n1_dhe,total == compute (no drops/retransmits); blog full = 21008301
+resumed_compute,server_auth_rx8,3883955,10,2026-12-02,n1_dhe_nohrr,N1 psk_dhe_ke (ML-KEM-512) + server DTLS_NO_HRR_ON_RESUME=1; worst of 2
+resumed_total,server_auth_rx8,3883955,10,2026-12-02,n1_dhe_nohrr,blog resumed = 7.0M
+resumed_compute,resume_hrr,4525832,10,2026-12-02,n1_dhe,psk_dhe_ke with the stock server HRR cookie round trip
+resumed_compute,resume_psk_ke,2633121,10,2026-12-02,n1_pskke_nohrr,XDEFS=-DRESUME_PSK_KE: no ML-KEM, no forward secrecy
+handshake_compute,server_auth,12913882,10,2026-12-02,rx2_pace5ms,MUTUAL_AUTH=0 on the stock 2-slot SoC + 5 ms sim pacing
+resumed_compute,server_auth,3880163,10,2026-12-02,rx2_pace5ms,MUTUAL_AUTH=0 on the stock 2-slot SoC + 5 ms sim pacing
+handshake_compute,prod,34398011,10,2026-12-02,prod_mutual_b,PS mutual auth on stock 2-slot SoC; WORST of 3 (typical 19.58M); ML-DSA sign rejection tail (19.5M sign)
+handshake_total,prod,34398011,10,2026-12-02,prod_mutual_b,idle 0; blog full (server-auth) = 21008301
+resumed_compute,prod,3842483,10,2026-12-02,prod_mutual,mutual session resumed (no re-sign); worst of 3
+resumed_total,prod,3842483,10,2026-12-02,prod_mutual,blog resumed = 6989774

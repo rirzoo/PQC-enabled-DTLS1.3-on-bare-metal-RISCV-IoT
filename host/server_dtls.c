@@ -3,7 +3,8 @@
  *
  *   - DTLS 1.3 over UDP, bound to 192.168.1.100:11111
  *   - ML-KEM-512 post-quantum key exchange (client selects the group)
- *   - Server authenticated with an ECC P-256 certificate
+ *   - PQ MUTUAL auth: server presents a self-signed ML-DSA-44 (Dilithium2) cert
+ *     AND requires + verifies the client's own self-signed ML-DSA-44 cert
  *   - Echoes one application-data message back to the client
  *
  * Build (against the in-tree wolfSSL built with --enable-dtls13
@@ -25,8 +26,9 @@
 
 #define LISTEN_IP    "192.168.1.100"
 #define LISTEN_PORT  11111
-#define CERT_FILE    "certs/server-cert.pem"
-#define KEY_FILE     "certs/server-key.pem"
+#define CERT_FILE       "certs/server-cert.pem"
+#define KEY_FILE        "certs/server-key.pem"
+#define CLIENT_CA_FILE  "certs/client-cert.pem"  /* trust anchor for the client's self-signed cert */
 
 /*
  * Paced DTLS send. The RISC-V client runs in a ~1 MHz Verilator sim and its
@@ -70,6 +72,25 @@ int main(int argc, char **argv)
     if (pace_env)
         g_pace_us = strtol(pace_env, NULL, 10);
 
+    /* DTLS_TIMEOUT_INIT (seconds): initial retransmit timeout, wolfSSL default 1 s.
+     * The server's timers run on wall-clock time, but the Verilator client runs
+     * ~50x slower than a 100 MHz part, so 1 s of wall clock is only ~20 ms of
+     * device time and the server resends whole flights the client is still
+     * processing. scripts/sim_run.sh sets this to scale the RTO back to ~1 s of
+     * device time. Unset = stock wolfSSL behaviour. */
+    const char *rto_env = getenv("DTLS_TIMEOUT_INIT");
+    int rto_init = rto_env ? atoi(rto_env) : 0;
+    if (rto_init > 0)
+        printf("(initial retransmit timeout: %d s)\n", rto_init);
+
+    /* DTLS_NO_HRR_ON_RESUME=1: skip the HelloRetryRequest cookie round trip when the
+     * ClientHello carries a valid resumption PSK (wolfSSL built with
+     * WOLFSSL_DTLS13_NO_HRR_ON_RESUME). Full handshakes keep the cookie. */
+    const char *nohrr_env = getenv("DTLS_NO_HRR_ON_RESUME");
+    int no_hrr_on_resume = nohrr_env && atoi(nohrr_env);
+    if (no_hrr_on_resume)
+        printf("(no HRR cookie on resumption)\n");
+
     const char *listen_ip = (argc > 1) ? argv[1] : LISTEN_IP;
 
     int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -98,13 +119,42 @@ int main(int argc, char **argv)
     wolfSSL_CTX_SetIOSend(ctx, PacedSend);
     printf("(flight pacing: %ld us between datagrams)\n", g_pace_us);
 
-    if (wolfSSL_CTX_use_certificate_file(ctx, CERT_FILE, WOLFSSL_FILETYPE_PEM)
-            != WOLFSSL_SUCCESS) {
-        fprintf(stderr, "load cert %s failed\n", CERT_FILE); return 1;
+    /* DTLS_CERT_DIR selects the server identity, e.g. certs/mldsa65 or certs/mldsa87
+     * (scripts/gen_certs.sh); default certs/ = ML-DSA-44. */
+    char cert_file[256] = CERT_FILE, key_file[256] = KEY_FILE;
+    const char *cert_dir = getenv("DTLS_CERT_DIR");
+    if (cert_dir) {
+        snprintf(cert_file, sizeof(cert_file), "%s/server-cert.pem", cert_dir);
+        snprintf(key_file, sizeof(key_file), "%s/server-key.pem", cert_dir);
     }
-    if (wolfSSL_CTX_use_PrivateKey_file(ctx, KEY_FILE, WOLFSSL_FILETYPE_PEM)
+    printf("(server identity: %s)\n", cert_file);
+    if (wolfSSL_CTX_use_certificate_file(ctx, cert_file, WOLFSSL_FILETYPE_PEM)
             != WOLFSSL_SUCCESS) {
-        fprintf(stderr, "load key %s failed\n", KEY_FILE); return 1;
+        fprintf(stderr, "load cert %s failed\n", cert_file); return 1;
+    }
+    if (wolfSSL_CTX_use_PrivateKey_file(ctx, key_file, WOLFSSL_FILETYPE_PEM)
+            != WOLFSSL_SUCCESS) {
+        fprintf(stderr, "load key %s failed\n", key_file); return 1;
+    }
+
+    /* Mutual auth (opt-in, DTLS_MUTUAL=1; pair with firmware MUTUAL_AUTH=1): trust
+     * the client's self-signed ML-DSA-44 cert and REQUIRE the client to present a
+     * cert (send a CertificateRequest, fail if none arrives). Default = server-auth
+     * only, the production configuration. */
+    const char *mutual_env = getenv("DTLS_MUTUAL");
+    int mutual = (mutual_env && atoi(mutual_env) != 0);
+    if (mutual) {
+        if (wolfSSL_CTX_load_verify_locations(ctx, CLIENT_CA_FILE, NULL)
+                != WOLFSSL_SUCCESS) {
+            fprintf(stderr, "load client CA %s failed\n", CLIENT_CA_FILE); return 1;
+        }
+        wolfSSL_CTX_set_verify(ctx,
+            WOLFSSL_VERIFY_PEER | WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+        printf("(mutual auth: requiring client ML-DSA-44 cert, trust anchor %s)\n",
+               CLIENT_CA_FILE);
+    } else {
+        wolfSSL_CTX_set_verify(ctx, WOLFSSL_VERIFY_NONE, NULL);
+        printf("(server-auth only; set DTLS_MUTUAL=1 for mutual auth)\n");
     }
 
     for (;;) {
@@ -127,6 +177,10 @@ int main(int argc, char **argv)
         WOLFSSL *ssl = wolfSSL_new(ctx);
         if (!ssl) { fprintf(stderr, "SSL_new failed\n"); break; }
         wolfSSL_set_fd(ssl, sockfd);
+        if (rto_init > 0 && wolfSSL_dtls_set_timeout_init(ssl, rto_init) != WOLFSSL_SUCCESS)
+            fprintf(stderr, "dtls_set_timeout_init(%d) failed (max is 64 s)\n", rto_init);
+        if (no_hrr_on_resume)
+            wolfSSL_dtls13_no_hrr_on_resume(ssl, 1);
 
         if (wolfSSL_accept(ssl) != WOLFSSL_SUCCESS) {
             int err = wolfSSL_get_error(ssl, 0);
@@ -138,6 +192,14 @@ int main(int argc, char **argv)
             printf("  version: %s\n", wolfSSL_get_version(ssl));
             printf("  cipher : %s\n", wolfSSL_get_cipher(ssl));
             printf("  group  : %s\n", wolfSSL_get_curve_name(ssl));
+            printf("  resumed: %s\n", wolfSSL_session_reused(ssl) ? "yes" : "no");
+
+            /* Mutual auth confirmation: the CTX is configured with
+             * WOLFSSL_VERIFY_PEER | WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, so
+             * wolfSSL_accept() can only succeed if the client presented a cert
+             * that verified against CLIENT_CA_FILE. Reaching here is the proof. */
+            if (mutual)
+                printf("  client auth: verified ML-DSA-44 client cert (mutual auth)\n");
 
             char buf[256];
             int n = wolfSSL_read(ssl, buf, sizeof(buf) - 1);

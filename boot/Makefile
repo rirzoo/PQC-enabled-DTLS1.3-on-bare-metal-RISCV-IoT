@@ -47,6 +47,56 @@ ifeq ($(DTLS_RX_IRQ),1)
 CFLAGS += -DDTLS_RX_IRQ
 endif
 
+# Measurement / feature knobs (all need `make clean` to switch):
+#   MUTUAL_AUTH=1  (default) client presents an ML-DSA-44 cert + signs CertificateVerify,
+#                  as the problem statement requires ("full mutual authentication").
+#                  Needs boot/client_certs.h (scripts/gen_certs.sh). 0 = server-auth only.
+#   PROFILE=1      timer0-IRQ PC sampler, dumped after the session (scripts/prof_report.py)
+#   CYCLE_BENCH=1  per-op wolfCrypt cycle bench instead of the handshake (bench.c)
+#   OPT=-O2        override the LiteX default -Os
+#   XDEFS="-D..."  extra wolfSSL macros for A/B experiments
+MUTUAL_AUTH ?= 1
+ifeq ($(MUTUAL_AUTH),1)
+CFLAGS += -DDTLS_MUTUAL_AUTH
+endif
+PROFILE ?= 0
+ifeq ($(PROFILE),1)
+CFLAGS += -DPC_PROFILE
+endif
+#   KAT=1          wolfCrypt known-answer tests (test.c: NIST ML-KEM/ML-DSA vectors,
+#                  SHA-2/3, SHAKE, HKDF, ChaCha20-Poly1305) before the bench; implies CYCLE_BENCH
+KAT ?= 0
+ifeq ($(KAT),1)
+CYCLE_BENCH = 1
+CFLAGS += -DRUN_KAT -DNO_MAIN_DRIVER
+OBJECTS += wolfcrypt/test/test.o
+endif
+#   RESUME=0       full handshake only (default 1: full, then resume with the ticket)
+#   XDEFS=-DRESUME_PSK_KE  resume with psk_ke (no ML-KEM, no forward secrecy)
+RESUME ?= 1
+CFLAGS += -DDTLS_RESUME=$(RESUME)
+# Security level (production: KEM=512 DSA=44, as the reference blog's best case).
+#   KEM=512|768|1024  ML-KEM key-share group the client offers
+#   DSA=44|65|87      ML-DSA server identity the client trusts (boot/certs[_mldsaNN].h;
+#                     run the server with DTLS_CERT_DIR=certs/mldsaNN to match)
+KEM ?= 512
+DSA ?= 44
+CFLAGS += -DDTLS_KEM=$(KEM) -DDTLS_KEM_GROUP=WOLFSSL_ML_KEM_$(KEM) -DDTLS_DSA=$(DSA)
+ifeq ($(DSA),44)
+CFLAGS += -DCERTS_HEADER='"certs.h"'
+else
+CFLAGS += -DCERTS_HEADER='"certs_mldsa$(DSA).h"'
+endif
+CYCLE_BENCH ?= 0
+ifeq ($(CYCLE_BENCH),1)
+CFLAGS += -DCYCLE_BENCH
+endif
+ifneq ($(OPT),)
+CFLAGS += $(OPT)
+endif
+# Extra -D flags for experiments, e.g. XDEFS="-DGCM_TABLE_4BIT -DWC_NO_CACHE_RESISTANT"
+CFLAGS += $(XDEFS)
+
 boot.elf: $(OBJECTS)
 	$(CC) $(LDFLAGS) -T linker.ld -N -o $@ \
 		$(OBJECTS) \

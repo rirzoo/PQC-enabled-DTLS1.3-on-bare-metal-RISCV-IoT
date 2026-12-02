@@ -1,0 +1,117 @@
+[warn] Epoll ADD(1) on fd 0 failed. Old events were 0; read change was 1 (add); write change was 0 (none); close change was 0 (none): Operation not permitted
+[jtagremote] loaded (0x314b4060)
+[gmii_ethernet] loaded (0x314b4060)
+[spdeeprom] loaded (addr = 0x0)
+[clocker] loaded
+[serial2tcp] loaded (0x314b4060)
+[serial2console] loaded (0x314b4060)
+[ethernet] loaded (0x314b4060)
+[xgmii_ethernet] loaded (0x314b4060)
+MDEBUG: Save time: -1, load_time: 0
+[clocker] sys_clk: freq_hz=1000000, phase_deg=0
+
+[1m        __   _ __      _  __[0m
+[1m       / /  (_) /____ | |/_/[0m
+[1m      / /__/ / __/ -_)>  <[0m
+[1m     /____/_/\__/\__/_/|_|[0m
+[1m   Build your hardware, easily![0m
+
+ (c) Copyright 2012-2025 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Dec  2 2026 01:16:47
+ BIOS CRC passed (156bb21f)
+
+ LiteX git sha1: 5e429a5
+
+--=============== [1mSoC[0m ==================--
+[1mCPU[0m:		VexRiscv @ 1MHz
+[1mBUS[0m:		wishbone 32-bit @ 4GiB
+[1mCSR[0m:		32-bit data big ordering
+[1mROM[0m:		128.0KiB
+[1mSRAM[0m:		8.0KiB
+[1mMAIN-RAM[0m:	100.0MiB
+
+--========== [1mInitialization[0m ============--
+Ethernet init...
+Local IP: 192.168.1.50
+
+
+--============== [1mBoot[0m ==================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+Timeout
+Executing booted program at 0x40000000
+
+--============= [1mLiftoff![0m ===============--
+
+=== PQC-DTLS 1.3 RISC-V client ===
+Resolving server (192.168.1.100) via ARP...
+Server MAC resolved.
+Interrupt-driven RX enabled (ethmac irq 2).
+Starting DTLS 1.3 handshake (ML-KEM-512)...
+[cyc] hs_start @2055820 [simclk ps=12334367000000]
+[io] TX 931 bytes ... @2275147
+[io] TX 931 bytes done
+[io] RX 144 bytes -> wolfSSL @2323551
+[io] TX 1004 bytes ... @2574206
+[io] TX 1004 bytes done
+[io] RX 847 bytes -> wolfSSL @2664010
+[io] RX 74 bytes -> wolfSSL @4599480
+[io] RX 1400 bytes -> wolfSSL @4690436
+[io] RX 1400 bytes -> wolfSSL @4876713
+[io] RX 1307 bytes -> wolfSSL @5062014
+[io] RX 1400 bytes -> wolfSSL @9858795
+[io] RX 1092 bytes -> wolfSSL @10042329
+[io] RX 66 bytes -> wolfSSL @13775129
+[io] TX 66 bytes ... @14709013
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @14820628
+[cyc] hs_end @14896344 [simclk ps=25176083000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 12840524 (rx-isr 41294, transport-idle 0)
+  rx datagrams: 11 seen, 0 ring drops, 0 MAC drops
+  handshake time: 12869 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_512
+[io] TX 56 bytes ... @14971226
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @15008668
+[io] TX 40 bytes ... @15137167
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @15163696
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-512)...
+[cyc] rs_start @16839417 [simclk ps=27118281000000]
+[io] TX 1136 bytes ... @17411909
+[io] TX 1136 bytes done
+[io] RX 885 bytes -> wolfSSL @17476404
+[io] RX 36 bytes -> wolfSSL @19539136
+[io] RX 66 bytes -> wolfSSL @19607595
+[io] TX 66 bytes ... @20538215
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @20649720
+[cyc] rs_end @20723372 [simclk ps=31003082000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 3883955 (rx-isr 9731, transport-idle 0)
+  rx datagrams: 18 seen, 0 ring drops, 0 MAC drops
+  resumed time: 3911 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_512
+[io] TX 56 bytes ... @20796547
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @20833853
+[io] TX 40 bytes ... @20962206
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @20988512
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+=== session done ===
+
