@@ -41,4 +41,23 @@ uint32_t dtls_uptime_seconds(void);
  * basis for comparing handshake latency across builds. */
 uint32_t dtls_uptime_millis(void);
 
+/* Non-zero if a received datagram is waiting in the RX ring. */
+int dtls_io_rx_pending(void);
+
+/* Discard every datagram queued in the RX ring (between sessions). */
+void dtls_io_flush(void);
+
+/* Datagrams delivered by liteeth to the RX callback, how many of those the software
+ * ring dropped (full), and the MAC's own count of frames dropped for lack of an RX slot. */
+void dtls_rx_stats(uint32_t *seen, uint32_t *drops, uint32_t *hw_drops);
+
+/* CPU cycles since dtls_io_init() (timer0 ticks at sys_clk; exact). */
+uint64_t dtls_cycles(void);
+
+/* Cycles spent inside the ethmac RX ISR (DTLS_RX_IRQ builds; else 0). */
+uint64_t dtls_isr_cycles(void);
+
+/* PC_PROFILE builds: print the time-ordered PC samples (no-op otherwise). */
+void dtls_prof_dump(void);
+
 #endif /* DTLS_IO_H */

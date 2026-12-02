@@ -56,6 +56,17 @@ scripts/gen_mldsa_cert
 
 # Private keys / host secrets must never be committed (public cert/DER are fine)
 host/certs/*-key.pem
+host/certs/*-key.der
+host/certs/*/*-key.pem
+host/certs/*/*-key.der
+# boot/client_certs.h embeds the client PRIVATE key (demo posture) -> never commit
+boot/client_certs.h
 
 # Local Claude Code config (skills, settings) — not part of the project
 .claude/
+
+# Per-run firmware ELFs kept next to evidence for PC-profile symbolization (~4 MB each)
+evidence/*_boot.elf
+
+# Python bytecode
+__pycache__/

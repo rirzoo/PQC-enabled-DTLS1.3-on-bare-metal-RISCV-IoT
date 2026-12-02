@@ -158,6 +158,7 @@ class SimSoC(SoCCore):
         ethernet_phy_model     = "sim",
         ethernet_local_ip      = "192.168.1.50",
         ethernet_remote_ip     = "192.168.1.100",
+        ethernet_rx_slots      = 2,
         with_etherbone         = False,
         with_analyzer          = False,
         sdram_module           = "MT48LC16M16",
@@ -268,7 +269,8 @@ class SimSoC(SoCCore):
                 phy        = self.ethphy,
                 dw         = 64 if ethernet_phy_model == "xgmii" else 32,
                 interface  = "wishbone",
-                endianness = self.cpu.endianness
+                endianness = self.cpu.endianness,
+                nrxslots   = ethernet_rx_slots,
             )
             ethmac_rx_region_size = ethmac.rx_slots.constant*ethmac.slot_size.constant
             ethmac_tx_region_size = ethmac.tx_slots.constant*ethmac.slot_size.constant
@@ -436,6 +438,7 @@ def sim_args(parser):
     # Ethernet /Etherbone.
     parser.add_argument("--with-ethernet",        action="store_true",     help="Enable Ethernet support.")
     parser.add_argument("--ethernet-phy-model",   default="sim",           help="Ethernet PHY to simulate (sim, xgmii or gmii).")
+    parser.add_argument("--eth-rx-slots",         default=2, type=int,     help="Ethernet MAC RX slots (2 KiB each).")
     parser.add_argument("--with-etherbone",       action="store_true",     help="Enable Etherbone support.")
     parser.add_argument("--local-ip",             default="192.168.1.50",  help="Local IP address of SoC.")
     parser.add_argument("--remote-ip",            default="192.168.1.100", help="Remote IP address of TFTP server.")
@@ -559,6 +562,7 @@ def main():
         ethernet_phy_model     = args.ethernet_phy_model,
         ethernet_local_ip      = args.local_ip,
         ethernet_remote_ip     = args.remote_ip,
+        ethernet_rx_slots      = args.eth_rx_slots,
         with_etherbone         = args.with_etherbone,
         with_analyzer          = args.with_analyzer,
         with_i2c               = args.with_i2c,

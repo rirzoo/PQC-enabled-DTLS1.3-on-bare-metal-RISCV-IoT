@@ -150,7 +150,12 @@ static int serial2console_tick(void *sess, uint64_t time_ps) {
 
   *s->tx_ready = 1;
   if(*s->tx_valid) {
-    printf("%c", *s->tx);
+    /* project patch: firmware writes BEL (0x07) to ask the SIMULATOR for its own
+     * clock -> independent cross-check of the firmware's timer0 cycle counts. */
+    if(*s->tx == 0x07)
+      printf("[simclk ps=%llu]", (unsigned long long)time_ps);
+    else
+      printf("%c", *s->tx);
     fflush(stdout);
   }
 

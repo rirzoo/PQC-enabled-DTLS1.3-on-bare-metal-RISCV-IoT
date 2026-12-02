@@ -26,19 +26,30 @@ representative of a real IoT deployment rather than a desktop-class TLS stack.
   server-certificate authentication (the client verifies a PQ-signed cert; verify-only, so no
   signing on the constrained target).
 - **Interrupt-driven RX transport:** an ethmac ISR drains the network device during crypto, so
-  the handshake-flight burst is not dropped at the few hardware RX slots — no server-side
-  pacing needed. Selected over a polled+paced path by a controlled 2×2 transport benchmark.
-- **AES-128-GCM / SHA-256** record protection, HKDF key schedule.
+  the ISR copies aligned words out of the (uncached) MAC slots. Runs on the stock SoC (2 RX
+  slots); in simulation the server spaces datagrams to a realistic wire rate (BENCHMARKS.md).
+- **ChaCha20-Poly1305 / SHA-256** record protection, HKDF key schedule. Chosen over AES-128-GCM
+  by measurement: about 46× cheaper per byte on this core, which cut the full handshake from
+  63.3 M to 21.7 M CPU cycles (≈ 217 ms at 100 MHz).
+- **TLS 1.3 / SHA-256 only:** no TLS 1.2, MD5, SHA-1, SHA-384/512, RSA or Curve25519, so wolfSSL
+  keeps one transcript hash instead of five.
+- **Mutual authentication + resumption:** both sides present ML-DSA-44 certs; DTLS 1.3 tickets
+  resume with ML-KEM-512 (psk_dhe_ke). Full handshake **19.6 M cycles** typical (196 ms at
+  100 MHz), resumed **3.84 M** (38 ms). The reference design reports 21.0 M / 7.0 M server-auth
+  only. wolfCrypt's known-answer tests (NIST ML-KEM/ML-DSA vectors) pass on the target.
 - Firmware footprint and handshake-latency numbers are tracked per capability set — see
   **[BENCHMARKS.md](BENCHMARKS.md)**.
 
-Remaining classical gap: **mutual** authentication (the client does not yet present its own
-certificate).
+Authentication is **mutual**, as the problem statement requires. ML-DSA signing uses rejection
+sampling, so the client's CertificateVerify varies (≈ 5 M cycles typical, 19.5 M seen once);
+`MUTUAL_AUTH=0` builds a server-auth-only client (12.9 M full handshake) for comparison.
 
 ## Where it's headed
 
-Mutual post-quantum authentication (a client ML-DSA cert), session resumption, and
-footprint/latency optimization once the feature set is locked in — see
+Next: the NIST level-3 and level-5 parameter sets (ML-KEM-768 + ML-DSA-65, ML-KEM-1024 +
+ML-DSA-87), ML-DSA signing cost and variance, Keccak, low-power idle (`wfi`), and eventually
+hardware acceleration. Every item is ranked by measured cycle
+share. See
 **[ROADMAP.md](ROADMAP.md)** for the full picture.
 
 ## Getting started

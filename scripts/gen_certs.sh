@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Regenerate the self-signed ML-DSA-44 (Dilithium2) server cert/key and the
-# firmware's embedded DER trust anchor (boot/certs.h).
+# Regenerate the self-signed ML-DSA-44 (Dilithium2) identities and the firmware's
+# embedded DER material for PQ MUTUAL authentication:
+#   - server identity  -> host/certs/server-* + boot/certs.h (trust anchor the client verifies)
+#   - client identity  -> host/certs/client-* + boot/client_certs.h (cert + key the firmware
+#                         presents and signs its CertificateVerify with)
 #
 # OpenSSL cannot mint ML-DSA certs here (3.2, no OQS provider), so this compiles
 # and runs scripts/gen_mldsa_cert.c against host/wolfssl (which must be built with
 # --enable-dilithium --enable-certgen --enable-keygen).
 #
-# The private key is gitignored (host/certs/*-key.pem) and never touched by git;
-# the public cert/DER and boot/certs.h are tracked and must be regenerated
-# together whenever the key changes.
+# Private keys are gitignored (host/certs/*-key.pem, *-key.der) and never touched
+# by git. boot/client_certs.h embeds the client PRIVATE key (demo posture only,
+# not secure key storage) so it is gitignored too; the public certs/DER and
+# boot/certs.h are tracked and must be regenerated together whenever a key changes.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,10 +21,6 @@ wolfssl_dir="$repo_root/host/wolfssl"
 libdir="$wolfssl_dir/src/.libs"
 tool_src="$repo_root/scripts/gen_mldsa_cert.c"
 tool_bin="$repo_root/scripts/gen_mldsa_cert"
-key="$certs_dir/server-key.pem"
-cert_pem="$certs_dir/server-cert.pem"
-cert_der="$certs_dir/server-cert.der"
-certs_h="$repo_root/boot/certs.h"
 
 mkdir -p "$certs_dir"
 
@@ -34,9 +34,12 @@ echo "Compiling ML-DSA cert tool..."
 gcc -O2 -Wall -o "$tool_bin" "$tool_src" \
   -I"$wolfssl_dir" -L"$libdir" -lwolfssl -Wl,-rpath,"$libdir"
 
-echo "Generating ML-DSA-44 cert/key..."
-( cd "$repo_root" && "$tool_bin" "$certs_dir" )
+echo "Generating ML-DSA-44 server identity..."
+( cd "$repo_root" && "$tool_bin" "$certs_dir" server "192.168.1.100" )
+echo "Generating ML-DSA-44 client identity..."
+( cd "$repo_root" && "$tool_bin" "$certs_dir" client "riscv-client" )
 
+# --- boot/certs.h : server cert DER (trust anchor the firmware verifies) ---
 {
   echo "/* Auto-generated from host/certs/server-cert.der (self-signed ML-DSA-44"
   echo " * / Dilithium2, CN=192.168.1.100). Embedded into the firmware as the trusted"
@@ -45,13 +48,53 @@ echo "Generating ML-DSA-44 cert/key..."
   echo "#ifndef CERTS_H"
   echo "#define CERTS_H"
   echo
-  xxd -i -n server_cert_der "$cert_der"
+  xxd -i -n server_cert_der "$certs_dir/server-cert.der"
   echo
   echo "#endif /* CERTS_H */"
-} > "$certs_h"
+} > "$repo_root/boot/certs.h"
+
+# --- boot/client_certs.h : client cert DER + client PRIVATE key DER ---
+# The firmware presents this cert and signs its CertificateVerify with this key
+# (mutual auth). Contains a private key -> gitignored, demo posture only.
+{
+  echo "/* Auto-generated from host/certs/client-cert.der + client-key.der"
+  echo " * (self-signed ML-DSA-44 / Dilithium2, CN=riscv-client). Embedded into the"
+  echo " * firmware as the CLIENT identity for PQ mutual auth: the client presents"
+  echo " * client_cert_der and signs its CertificateVerify with client_key_der."
+  echo " * SECURITY: embedding a private key in the firmware image is a demo posture,"
+  echo " * NOT secure key storage. This header is gitignored."
+  echo " * Regenerate: scripts/gen_certs.sh */"
+  echo "#ifndef CLIENT_CERTS_H"
+  echo "#define CLIENT_CERTS_H"
+  echo
+  xxd -i -n client_cert_der "$certs_dir/client-cert.der"
+  echo
+  xxd -i -n client_key_der "$certs_dir/client-key.der"
+  echo
+  echo "#endif /* CLIENT_CERTS_H */"
+} > "$repo_root/boot/client_certs.h"
 
 echo "Regenerated:"
-echo "  $key (private, gitignored)"
-echo "  $cert_pem"
-echo "  $cert_der"
-echo "  $certs_h"
+echo "  $certs_dir/server-{key.pem,key.der,cert.pem,cert.der}  (key: private, gitignored)"
+echo "  $certs_dir/client-{key.pem,key.der,cert.pem,cert.der}  (key: private, gitignored)"
+echo "  $repo_root/boot/certs.h          (server trust anchor, tracked)"
+echo "  $repo_root/boot/client_certs.h   (client cert + PRIVATE key, gitignored)"
+
+# --- Higher NIST levels (server identity only; ROADMAP security-level matrix) ---
+# host/certs/mldsa65|87/server-* (server: DTLS_CERT_DIR=certs/mldsa65) and
+# boot/certs_mldsa65|87.h (firmware: make DSA=65|87). The ML-DSA-44 files above stay
+# the production default. Private keys under host/certs/ stay gitignored.
+for ps in 65 87; do
+  mkdir -p "$certs_dir/mldsa$ps"
+  echo "Generating ML-DSA-$ps server identity..."
+  ( cd "$repo_root" && "$tool_bin" "$certs_dir/mldsa$ps" server "192.168.1.100" "$ps" )
+  {
+    echo "/* Auto-generated from host/certs/mldsa$ps/server-cert.der (self-signed ML-DSA-$ps,"
+    echo " * CN=192.168.1.100): trust anchor for make DSA=$ps. Regenerate: scripts/gen_certs.sh */"
+    echo "#ifndef CERTS_H"
+    echo "#define CERTS_H"
+    xxd -i -n server_cert_der "$certs_dir/mldsa$ps/server-cert.der"
+    echo "#endif /* CERTS_H */"
+  } > "$repo_root/boot/certs_mldsa$ps.h"
+done
+chmod 600 "$certs_dir"/*-key.* "$certs_dir"/mldsa*/*-key.* 2>/dev/null || true

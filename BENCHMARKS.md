@@ -4,8 +4,8 @@ Firmware footprint and handshake-latency results for the **client firmware**
 (`boot/boot.elf` → `boot/boot.bin`), tracked against **what the built client can actually do**
 — the capability set it supports at that point, not the raw list of build flags.
 
-Each PQC capability (**ML-KEM** key exchange ✅, **ML-DSA** authentication ✅, **session
-resumption** — next) gets its own section and table below, since each is measured differently;
+Each PQC capability (**ML-KEM** key exchange ✅, **ML-DSA** authentication ✅, **record cipher**
+✅, **session resumption**, next) gets its own section and table below, since each is measured differently;
 they consolidate into one cross-feature table once all three land. `evidence/*.csv` keeps every
 raw row.
 
@@ -113,6 +113,82 @@ matters, which is why the pacing-free 2-slot config wins.
 505,196 → **519,000** (+13,804 B, ~13.5 KiB) and `boot.bin` 588,392 → **608,304** (+19,912 B,
 ~19.4 KiB). Smaller than a full ML-DSA add would cost because `WOLFSSL_DILITHIUM_VERIFY_ONLY`
 drops the keygen/sign paths (the client only verifies).
+
+---
+
+## § Record cipher: AES-128-GCM vs ChaCha20-Poly1305 (2026-12-02)
+
+From here on, latency is reported in **CPU cycles**, not sim-time ms. Cycles come from timer0,
+which ticks at sys_clk, and are cross-checked against the simulator's own clock (the two agree
+to ≈ 700 cycles). ms are quoted at 100 MHz. **compute** = handshake − transport idle. Idle is
+excluded because the server's retransmit timers run on wall-clock time, so idle measured in
+cycles depends on Verilator speed.
+
+**Reproduce:** `scripts/hs_run.sh <name> [make args]` runs one full handshake with no sudo.
+`CYCLE_BENCH=1` gives per-op cycles. `scripts/perf_check.py prod <logs>` checks the results
+against `evidence/perf_budget.csv`.
+
+| Record cipher | Per byte | Handshake (total) | Compute | @100 MHz | `.text` | `boot.bin` | ★ |
+|---|---:|---:|---:|---:|---:|---:|:-:|
+| AES-128-GCM (previous production) | 3,918 cycles | 63,315,169 | 58,158,345 | 633 ms | 519,136 | 608,496 B | |
+| **ChaCha20-Poly1305** | **84 cycles** | **21,696,602** | **18,461,126** | **217 ms** | 524,900 | 614,568 B | ★ |
+| ChaCha20-Poly1305 + I2 (TLS 1.3 / SHA-256 only) | 84 cycles | 25,847,336 ¹ | 13,696,798 | 137 ms compute | 356,492 | 360,624 B | |
+| **+ I3** (8 MAC RX slots, word-copy RX, scaled server RTO) | 84 cycles | **13,038,934** | **13,038,934** | **130 ms** | 356,556 | 360,688 B | ★ |
+| *Reference: purge12 blog Table 1 (ML-KEM-512, ML-DSA-44)* | | *21,008,301* | | *210 ms* | | | |
+
+¹ Total includes 12.2 M cycles of waiting: the client loses about half of the server's datagrams in
+the 2 hardware RX slots (it did before I2 too), and these runs lost the flight's last fragment, so
+they waited out 1–4 s server retransmit timers. Fixed by I3: 0 drops, 0 retransmits, total = compute.
+
+**Production since 2026-12-02: stock 2-slot SoC + mutual authentication + resumption.** The
+problem statement provides the SoC and requires full mutual authentication, so production
+runs on the stock LiteX SoC (2 MAC RX slots) with the client presenting an ML-DSA-44 cert.
+
+| Configuration (ML-KEM-512, ML-DSA-44, ChaCha20-Poly1305) | Full handshake | Resumed | `.text` |
+|---|---:|---:|---:|
+| **Mutual auth, 2 RX slots (production)** | **19,579,990** typical (196 ms); 34,398,011 worst of 3 ² | **3,842,483** (38 ms) | 390,984 |
+| Server-auth, 2 RX slots | 12,913,882 (129 ms) | 3,880,163 (39 ms) | 374,952 |
+| Server-auth, 8 RX slots (sensitivity: +12 KB MAC SRAM) | 12,836,412 (128 ms) | 3,881,981 (39 ms) | 374,952 |
+| *Blog Table 1 (512, 44), server-auth only* | *21,008,301* | *6,989,774* | |
+
+² ML-DSA signing uses rejection sampling: in that run the client's CertificateVerify signature
+took 19.5 M cycles (≈ 14 attempts) instead of ≈ 5 M. Roadmap N11.
+
+Simulation transport: on 2 slots the server spaces its datagrams 5 ms apart
+(`DTLS_PACE_US=5000`, default in `scripts/sim_run.sh`). At the sim's ≈ 50× slowdown that is
+≈ 0.1 ms of device time, about one 1.4 KB frame time on a 100 Mbps link; the sim PHY otherwise
+delivers ≈ 1 byte/cycle. Without it, 2 slots time out under a realistic server RTO. With 8 slots
+and no pacing the numbers are the same within 0.6 %.
+
+Resumption variants (server-auth, rx8): psk_dhe_ke with the stock HRR cookie 4,525,832;
+psk_dhe_ke without the cookie 3,883,955 (production); psk_ke 2,633,121 (no forward secrecy).
+
+**I3 (2026-12-02):** the MAC's RX slots are uncached and the UDP payload is 2 bytes off word
+alignment, so the RX interrupt copied byte by byte (≈ 11.8 k cycles per 1.4 KB frame) and the
+2 hardware slots overflowed. Now it copies aligned words, the gateware has 8 RX slots
+(`scripts/build_gateware.sh`), and the simulation server's retransmit timer is scaled to the sim
+speed (`DTLS_TIMEOUT_INIT=50`, ≈ 1 s of device time). Server sends 12 datagrams, none repeated.
+
+**I2 (2026-12-02):** `NO_OLD_TLS`, `WOLFSSL_NO_TLS12`, `NO_MD5`, `NO_SHA`, `NO_RSA`, no SHA-512,
+Ed25519 or X25519. wolfSSL no longer keeps MD5/SHA-1/SHA-384/SHA-512 transcript hashes next to
+SHA-256: −4.76 M compute, −168 KB `.text`. All 11 on-target KATs pass (`KAT=1`).
+
+**Why AES was slow:** on `__riscv`, wolfSSL automatically defines `WOLFSSL_AES_TOUCH_LINES`, a
+cache-timing countermeasure that makes every T-table lookup scan the whole table. The PC profile
+puts 63 % of handshake cycles there. On top of that, GHASH fell back to the bit-serial 64-bit
+routine. Slow record decryption also outlasted the server's RTO, so retransmitted duplicates were
+decrypted at ≈ 6 M cycles each. ChaCha20 is constant-time ARX with no tables, so it is faster
+*and* removes the side-channel trade-off. Alternatives measured and rejected: AES without cache
+resistance + `GCM_TABLE_4BIT` (365 cycles/byte, gives up the countermeasure); bitsliced AES
+(37,900 cycles/byte).
+
+**Selected: ChaCha20-Poly1305** (`HAVE_CHACHA`/`HAVE_POLY1305` in `user_settings.h`; the client
+offers only `TLS13-CHACHA20-POLY1305-SHA256`). It costs +5.8 KB `.text`; AES-GCM is still compiled
+in and is a footprint-trim candidate.
+
+**Mutual auth (not selected):** `MUTUAL_AUTH=1` + server `DTLS_MUTUAL=1` completes and adds
+**+14.4 M cycles** of compute (ML-DSA-44 sign 4.4–10.6 M, mean 7.22 M, plus ≈ 6.4 KB more to send).
+Production stays server-auth only, like the reference design (`WOLFSSL_NO_CLIENT_AUTH`).
 
 ---
 
