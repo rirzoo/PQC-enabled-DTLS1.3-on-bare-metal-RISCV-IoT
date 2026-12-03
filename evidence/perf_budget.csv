@@ -30,3 +30,13 @@ handshake_compute,prod,34398011,10,2026-12-02,prod_mutual_b,PS mutual auth on st
 handshake_total,prod,34398011,10,2026-12-02,prod_mutual_b,idle 0; blog full (server-auth) = 21008301
 resumed_compute,prod,3842483,10,2026-12-02,prod_mutual,mutual session resumed (no re-sign); worst of 3
 resumed_total,prod,3842483,10,2026-12-02,prod_mutual,blog resumed = 6989774
+handshake_compute,l3,38508664,75,2026-12-03,n12_768_65,N12 (768;65) mutual; 1 run (sign 16.8M); tol covers the ML-DSA sign tail (N11); idle 0
+resumed_compute,l3,6799593,10,2026-12-03,n12_768_65,N12 (768;65); resumed CH needs the HRR round trip (ticket + share > 1 datagram)
+handshake_compute,l5,56399205,75,2026-12-03,n12_1024_87,N12 (1024;87) mutual; 1 run (sign 21.1M); blog server-auth 40017198
+resumed_compute,l5,8753297,10,2026-12-03,n12_1024_87,N12 (1024;87); blog resumed 8147943
+handshake_compute,l5_server_auth,31957064,10,2026-12-03,n12_1024_87_sa,N12 (1024;87) MUTUAL_AUTH=0 + DTLS_MUTUAL=0 (no client sign); blog 40017198
+resumed_compute,l5_server_auth,8756196,10,2026-12-03,n12_1024_87_sa,N12 (1024;87) server-auth; blog 8147943
+handshake_compute,x1024_44,25196279,75,2026-12-03,n12_1024_44,N12 cross pair (1024;44) mutual; 1 run (sign 6.4M); blog 23617691
+resumed_compute,x1024_44,8759451,10,2026-12-03,n12_1024_44,N12 cross pair (1024;44); blog 8049218
+handshake_compute,x512_87,43749006,75,2026-12-03,n12_512_87,N12 cross pair (512;87) mutual; 1 run (sign 13.2M); blog 39449096
+resumed_compute,x512_87,3847793,10,2026-12-03,n12_512_87,N12 cross pair (512;87); blog 8137365

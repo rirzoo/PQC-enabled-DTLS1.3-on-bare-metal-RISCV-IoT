@@ -60,7 +60,7 @@ host/certs/*-key.der
 host/certs/*/*-key.pem
 host/certs/*/*-key.der
 # boot/client_certs.h embeds the client PRIVATE key (demo posture) -> never commit
-boot/client_certs.h
+boot/client_certs*.h
 
 # Local Claude Code config (skills, settings) — not part of the project
 .claude/

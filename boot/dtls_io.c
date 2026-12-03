@@ -249,10 +249,16 @@ word32 LowResTimer(void)
     return (word32)dtls_uptime_seconds();
 }
 
-/* Milliseconds: TLS 1.3 ticket age (obfuscated_ticket_age). */
+/* Milliseconds: TLS 1.3 ticket age (obfuscated_ticket_age), its only client use.
+ * Counted at the 100 MHz target clock, the device time all reports use (exact on a
+ * 100 MHz part). The sim's 1 MHz label runs ~1.7x faster than wall time, so ages at
+ * the label came out >1 s above the server's wall-clock age and wolfSSL refused the
+ * ticket (it allows -1 s / +11 s; N12, ML-KEM-768 resumption). At 100 MHz the client
+ * age is below the server's, inside the +11 s side. */
+#define TICKET_CLOCK_HZ 100000000ull
 sword64 TimeNowInMilliseconds(void)
 {
-    return (sword64)(dtls_timer_ticks() / (uint64_t)(CONFIG_CLOCK_FREQUENCY / 1000u));
+    return (sword64)(dtls_timer_ticks() / (TICKET_CLOCK_HZ / 1000u));
 }
 
 /* ------------------------------------------------------------------- setup */

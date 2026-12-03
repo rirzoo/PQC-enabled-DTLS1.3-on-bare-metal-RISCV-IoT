@@ -80,9 +80,10 @@ echo "  $certs_dir/client-{key.pem,key.der,cert.pem,cert.der}  (key: private, gi
 echo "  $repo_root/boot/certs.h          (server trust anchor, tracked)"
 echo "  $repo_root/boot/client_certs.h   (client cert + PRIVATE key, gitignored)"
 
-# --- Higher NIST levels (server identity only; ROADMAP security-level matrix) ---
-# host/certs/mldsa65|87/server-* (server: DTLS_CERT_DIR=certs/mldsa65) and
-# boot/certs_mldsa65|87.h (firmware: make DSA=65|87). The ML-DSA-44 files above stay
+# --- Higher NIST levels (ROADMAP N12 security-level matrix) ---
+# host/certs/mldsa65|87/{server,client}-* (server: DTLS_CERT_DIR=certs/mldsa65),
+# boot/certs_mldsa65|87.h and boot/client_certs_mldsa65|87.h (gitignored: private key)
+# (firmware: make DSA=65|87). The ML-DSA-44 files above stay
 # the production default. Private keys under host/certs/ stay gitignored.
 for ps in 65 87; do
   mkdir -p "$certs_dir/mldsa$ps"
@@ -96,5 +97,17 @@ for ps in 65 87; do
     xxd -i -n server_cert_der "$certs_dir/mldsa$ps/server-cert.der"
     echo "#endif /* CERTS_H */"
   } > "$repo_root/boot/certs_mldsa$ps.h"
+  echo "Generating ML-DSA-$ps client identity..."
+  ( cd "$repo_root" && "$tool_bin" "$certs_dir/mldsa$ps" client "riscv-client" "$ps" )
+  {
+    echo "/* Auto-generated from host/certs/mldsa$ps/client-{cert,key}.der (ML-DSA-$ps client"
+    echo " * identity for make DSA=$ps). Contains a PRIVATE key: gitignored, demo posture only."
+    echo " * Regenerate: scripts/gen_certs.sh */"
+    echo "#ifndef CLIENT_CERTS_H"
+    echo "#define CLIENT_CERTS_H"
+    xxd -i -n client_cert_der "$certs_dir/mldsa$ps/client-cert.der"
+    xxd -i -n client_key_der "$certs_dir/mldsa$ps/client-key.der"
+    echo "#endif /* CLIENT_CERTS_H */"
+  } > "$repo_root/boot/client_certs_mldsa$ps.h"
 done
 chmod 600 "$certs_dir"/*-key.* "$certs_dir"/mldsa*/*-key.* 2>/dev/null || true

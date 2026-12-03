@@ -149,8 +149,10 @@ It writes:
 - the client identity: `host/certs/client-{key,cert}.*` and `boot/client_certs.h`, which embeds
   the client's certificate and private key into the firmware. That header is gitignored.
   Embedding a private key in the firmware image is a demo posture, not secure key storage;
-- ML-DSA-65 and ML-DSA-87 server identities in `host/certs/mldsa65/`, `host/certs/mldsa87/` and
-  `boot/certs_mldsa65.h`, `boot/certs_mldsa87.h`, for the higher security levels.
+- ML-DSA-65 and ML-DSA-87 server and client identities in `host/certs/mldsa65/` and
+  `host/certs/mldsa87/`, with the trust anchors `boot/certs_mldsa65.h`, `boot/certs_mldsa87.h` and
+  the client headers `boot/client_certs_mldsa65.h`, `boot/client_certs_mldsa87.h`, which hold the
+  client cert and private key and are gitignored. These are used at the higher security levels.
 
 Then rebuild the firmware so it embeds the new certs:
 
@@ -241,12 +243,14 @@ scripts/hs_run.sh kat KAT=1                                  # wolfCrypt known-a
 python3 scripts/perf_check.py kat evidence/kat_sim.log
 ```
 
-`perf_check.py` fails when a budget is exceeded beyond its tolerance, on any dropped datagram, or
-on any failed KAT. Given several logs, it checks the worst value. Firmware knobs (`make`
+`perf_check.py` fails when a budget is exceeded beyond its tolerance, on any dropped datagram, on
+any failed KAT, or when the negotiated key exchange group is not ML-KEM. Given several logs, it checks the worst value. Firmware knobs (`make`
 arguments): `MUTUAL_AUTH=0` for server-auth only, `RESUME=0` for no resumption, `CYCLE_BENCH=1`
 for per-operation cycle counts, `PROFILE=1` for PC sampling (read with `scripts/prof_report.py`).
-`KEM=768|1024` and `DSA=65|87` select higher NIST levels (server: `DTLS_CERT_DIR=certs/mldsa65`
-or `certs/mldsa87`). These are not measured yet.
+`KEM=768|1024` and `DSA=65|87` select higher NIST levels. Given `DSA=65` or `DSA=87`, `hs_run.sh`
+points the server at the matching identity (`DTLS_CERT_DIR=certs/mldsa65` or `certs/mldsa87`).
+With ML-KEM-768 or ML-KEM-1024 the ClientHello can need two datagrams; the server accepts that
+once the cookie checks out. Results are in `BENCHMARKS.md` § Security-level matrix.
 
 The earlier ML-DSA-44 transport benchmark (interrupt vs polled RX, RX-slot counts) predates the
 current setup. You can still rerun it with `bash scripts/run_mldsa_bench.sh` (needs sudo and a

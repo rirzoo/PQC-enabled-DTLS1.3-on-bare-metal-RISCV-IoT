@@ -22,7 +22,7 @@
 #include "dtls_io.h"
 #include CERTS_HEADER        /* server_cert_der[] - trusted CA (server's self-signed cert); make DSA= */
 #ifdef DTLS_MUTUAL_AUTH
-#include "client_certs.h"   /* client_cert_der[] + client_key_der[] - client identity (mutual auth) */
+#include CLIENT_CERTS_HEADER /* client_cert_der[] + client_key_der[] - client identity (mutual auth); make DSA= */
 #endif
 #ifdef CYCLE_BENCH
 #include "bench.c"          /* per-op wolfCrypt cycle counts, no network (same TU: shares certs.h) */
@@ -90,6 +90,15 @@ static WOLFSSL *new_session(WOLFSSL_CTX *ctx, WOLFSSL_SESSION *sess)
     /* Post-quantum key exchange: ML-KEM-512 (also on resumption: psk_dhe_ke keeps
      * forward secrecy). RESUME_PSK_KE resumes with psk_ke only: no key share,
      * no ML-KEM, no forward secrecy for the resumed session. */
+    /* Offer ONLY the ML-KEM group. When the ClientHello would not fit one datagram
+     * (ML-KEM-1024, or 768 with a ticket), wolfSSL sends an empty key share and the
+     * server picks from supported_groups; the default list starts with secp256r1,
+     * so the server picked classical ECDH (N12). */
+    int groups[1] = { DTLS_KEM_GROUP };
+    if (wolfSSL_set_groups(ssl, groups, 1) != WOLFSSL_SUCCESS) {
+        printf("FATAL: set_groups(ML-KEM-%d) failed\n", DTLS_KEM);
+        goto fail;
+    }
     if (wolfSSL_UseKeyShare(ssl, DTLS_KEM_GROUP) != WOLFSSL_SUCCESS) {
         printf("FATAL: UseKeyShare(ML-KEM-%d) failed\n", DTLS_KEM);
         goto fail;

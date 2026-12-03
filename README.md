@@ -37,6 +37,10 @@ representative of a real IoT deployment rather than a desktop-class TLS stack.
   resume with ML-KEM-512 (psk_dhe_ke). Full handshake **19.6 M cycles** typical (196 ms at
   100 MHz), resumed **3.84 M** (38 ms). The reference design reports 21.0 M / 7.0 M server-auth
   only. wolfCrypt's known-answer tests (NIST ML-KEM/ML-DSA vectors) pass on the target.
+- **Higher security levels:** the same pipeline runs at ML-KEM-768 + ML-DSA-65 (NIST level 3) and
+  ML-KEM-1024 + ML-DSA-87 (level 5): **38.5 M / 6.80 M** and **56.4 M / 8.75 M** cycles, full /
+  resumed, with mutual auth. Server-auth at level 5, the reference design's main suite, takes
+  32.0 M / 8.76 M against its 40.0 M / 8.15 M.
 - Firmware footprint and handshake-latency numbers are tracked per capability set — see
   **[BENCHMARKS.md](BENCHMARKS.md)**.
 
@@ -46,10 +50,8 @@ sampling, so the client's CertificateVerify varies (≈ 5 M cycles typical, 19.5
 
 ## Where it's headed
 
-Next: the NIST level-3 and level-5 parameter sets (ML-KEM-768 + ML-DSA-65, ML-KEM-1024 +
-ML-DSA-87), ML-DSA signing cost and variance, Keccak, low-power idle (`wfi`), and eventually
-hardware acceleration. Every item is ranked by measured cycle
-share. See
+Next: ML-DSA signing cost and variance, Keccak, low-power idle (`wfi`), and eventually
+hardware acceleration. The list is ranked by measured cycle share. See
 **[ROADMAP.md](ROADMAP.md)** for the full picture.
 
 ## Getting started

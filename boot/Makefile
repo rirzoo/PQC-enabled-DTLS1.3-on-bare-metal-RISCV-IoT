@@ -77,15 +77,16 @@ RESUME ?= 1
 CFLAGS += -DDTLS_RESUME=$(RESUME)
 # Security level (production: KEM=512 DSA=44, as the reference blog's best case).
 #   KEM=512|768|1024  ML-KEM key-share group the client offers
-#   DSA=44|65|87      ML-DSA server identity the client trusts (boot/certs[_mldsaNN].h;
+#   DSA=44|65|87      ML-DSA server identity the client trusts (boot/certs[_mldsaNN].h) and
+#                     client identity it presents (boot/client_certs[_mldsaNN].h;
 #                     run the server with DTLS_CERT_DIR=certs/mldsaNN to match)
 KEM ?= 512
 DSA ?= 44
 CFLAGS += -DDTLS_KEM=$(KEM) -DDTLS_KEM_GROUP=WOLFSSL_ML_KEM_$(KEM) -DDTLS_DSA=$(DSA)
 ifeq ($(DSA),44)
-CFLAGS += -DCERTS_HEADER='"certs.h"'
+CFLAGS += -DCERTS_HEADER='"certs.h"' -DCLIENT_CERTS_HEADER='"client_certs.h"'
 else
-CFLAGS += -DCERTS_HEADER='"certs_mldsa$(DSA).h"'
+CFLAGS += -DCERTS_HEADER='"certs_mldsa$(DSA).h"' -DCLIENT_CERTS_HEADER='"client_certs_mldsa$(DSA).h"'
 endif
 CYCLE_BENCH ?= 0
 ifeq ($(CYCLE_BENCH),1)

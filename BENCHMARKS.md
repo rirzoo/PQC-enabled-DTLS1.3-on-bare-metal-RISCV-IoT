@@ -199,6 +199,65 @@ Production stays server-auth only, like the reference design (`WOLFSSL_NO_CLIENT
 
 ---
 
+## § Security-level matrix (N12, 2026-12-03)
+
+Production pipeline (stock 2-slot SoC, mutual auth, ChaCha20-Poly1305, ticket resumption) at each
+(ML-KEM, ML-DSA) pair: `scripts/hs_run.sh <name> KEM=<512|768|1024> DSA=<44|65|87>`. `hs_run.sh`
+points the server at the matching identity (`DTLS_CERT_DIR=certs/mldsaNN`), and the client presents
+an ML-DSA cert of the same level. One run per pair: the full handshake includes one ML-DSA sign,
+whose rejection-sampling tail is not characterized yet (N11).
+
+| (ML-KEM, ML-DSA) | Full handshake | Resumed | Datagrams seen (full / resumed) | Blog Table 1 (server-auth) | Evidence |
+|---|---:|---:|---:|---:|---|
+| (512, 44) production | 29,852,055 (299 ms) ¹ | 3,845,867 (38 ms) | 12 / 5 | 21,008,301 / 6,989,774 | `prod_n12_*` |
+| (768, 65) NIST level 3 | 38,508,664 (385 ms) | 6,799,593 (68 ms) | 15 / 6 | not measured | `n12_768_65_*` |
+| (1024, 87) NIST level 5 | 56,399,205 (564 ms) | 8,753,297 (88 ms) | 18 / 7 | 40,017,198 / 8,147,943 | `n12_1024_87_*` |
+| (1024, 44) | 25,196,279 (252 ms) | 8,759,451 (88 ms) | 13 / 7 | 23,617,691 / 8,049,218 | `n12_1024_44_*` |
+| (512, 87) | 43,749,006 (437 ms) | 3,847,793 (38 ms) | 17 / 5 | 39,449,096 / 8,137,365 | `n12_512_87_*` |
+| **(1024, 87) server-auth** (blog's setup) | **31,957,064** (320 ms) | 8,756,196 (88 ms) | 17 / 7 | 40,017,198 / 8,147,943 | `n12_1024_87_sa_*` |
+
+¹ One sign of 15.4 M cycles; the production row above (19.58 M typical, 34.4 M worst of 3) is
+the reference for (512, 44).
+
+All runs: 0 ring/MAC drops, firmware cycles agree with the simulator clock, both ends report the
+intended ML-KEM group, in the mutual runs the server verifies the client cert at the matching
+ML-DSA level on both sessions, resumption reused, tshark expert clean per session ². ML-KEM and ML-DSA KATs cover all
+three levels in every build (none is compiled out; `KEM=`/`DSA=` only pick the group and certs);
+all 11 pass on this code (`evidence/kat_n12_*`).
+
+Where the cost goes. The client's CertificateVerify sign is the gap between its last Certificate
+fragment and its next send: 15.4 M (512, 44), 6.4 M (1024, 44), 16.8 M (768, 65), 13.2 M (512, 87),
+21.1 M (1024, 87), so single runs swing by several M. Without the sign the full handshake is
+14.4 M (512, 44), 18.8 M (1024, 44), 21.7 M (768, 65), 30.6 M (512, 87), 35.3 M (1024, 87): ML-DSA
+44 → 87 adds ≈ 16 M (bigger server cert to receive and verify, bigger flights), ML-KEM 512 → 1024
+adds ≈ 4.5 M. Against the blog's own setup (server-auth), (1024, 87) is 20 % faster in full and 7 %
+slower resumed. ML-KEM level drives resumption: at 768 and 1024 the resumed ClientHello
+(ticket + key share) does not fit one datagram, so the client sends an empty key share and the
+server answers with a HelloRetryRequest naming the group: one extra round trip that (512, x) skips
+with `DTLS_NO_HRR_ON_RESUME=1`.
+
+Three problems found and fixed on the way (evidence kept):
+- **Fragmented second ClientHello ignored** (`n12_768_65_nofrag_*`). With the cookie added, the
+  ML-KEM-768 ClientHello needs two datagrams; the server answered every one with a new cookie.
+  wolfSSL needs `WOLFSSL_DTLS_CH_FRAG` (host build has it) *and* a runtime
+  `wolfSSL_dtls13_allow_ch_frag()`, now called by `host/server_dtls.c`. The first ClientHello
+  must still fit one datagram; the client's wolfSSL then sends an empty key share.
+- **Ticket rejected on resumption** (`n12_768_65_ticketage_*`). The firmware reported ticket age
+  in timer0 time at the sim's 1 MHz label, which runs ≈ 1.7× faster than wall time; the age came
+  out 2.6 s above the server's wall-clock age and wolfSSL allows only −1 s / +11 s, so it ran a
+  full handshake. Production (512) passed with −0.9 s. `TimeNowInMilliseconds` (ticket age is its
+  only client use) now counts at the 100 MHz target clock.
+- **Classical key exchange at ML-KEM-1024** (`n12_1024_87_p256_*`). With the empty key share the
+  server chose from supported_groups, and the firmware offered every compiled group with secp256r1
+  first: both sessions ran ECDH P-256. The client now offers only `DTLS_KEM_GROUP`
+  (`wolfSSL_set_groups`), and `perf_check.py` fails any run whose `group` line is not ML-KEM.
+
+² tshark's whole-file reassembly merges ClientHello fragments across the two connections (same
+5-tuple, both `message_seq` 1) and reports 2 errors on fragmented runs; split at the resumed
+ClientHello, each session is clean.
+
+---
+
 ## § Session resumption — *next feature (placeholder)*
 
 DTLS 1.3 tickets (`HAVE_SESSION_TICKET`, both ends). Expected to dramatically lower the *resumed*

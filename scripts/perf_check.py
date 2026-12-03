@@ -10,7 +10,8 @@ Usage: perf_check.py <config> <sim.log>...      (budget: evidence/perf_budget.cs
   handshake runs give "handshake cycles: N (rx-isr X, transport-idle Y)" and, when
   RESUME=1, "resumed cycles: ..." (-> resumed_total / resumed_compute);
   KAT=1 runs give "[kat] name,ret,cycles" (any ret != 0 fails); any datagram
-  dropped by the RX ring or the MAC fails ("rx datagrams: N seen, R ring drops, M MAC drops").
+  dropped by the RX ring or the MAC fails ("rx datagrams: N seen, R ring drops, M MAC drops"),
+  and so does any negotiated key-exchange group that is not ML-KEM ("group   : X").
 Improvements beyond tol are reported so the budget can be tightened by hand.
 """
 import csv, os, re, sys
@@ -26,6 +27,9 @@ def measure(text):
     for seen, ring, mac in re.findall(r"rx datagrams: (\d+) seen, (\d+) ring drops, (\d+) MAC drops", text):
         if ring != "0" or mac != "0":
             errs.append(f"RX drops: {ring} ring, {mac} MAC (of {seen} seen)")
+    for g in re.findall(r"^\s*group\s*: (\S+)$", text, re.M):      # PQ key exchange only
+        if not g.startswith("ML_KEM"):
+            errs.append(f"key exchange group {g} is not ML-KEM")
     for name, ret in re.findall(r"^\[kat\] (\w+),(-?\d+),\d+$", text, re.M):
         if ret != "0":
             errs.append(f"KAT {name} failed (ret {ret})")
@@ -85,6 +89,8 @@ def selftest():
     assert m["handshake_compute"] == 950, m                     # worst of several runs
     _, f, _ = check("prod", [ok_log + "  rx datagrams: 10 seen, 0 ring drops, 3 MAC drops\n"], rows)
     assert f == ["RX drops: 0 ring, 3 MAC (of 10 seen)"], f      # I3 oracle
+    _, f, _ = check("prod", [ok_log + "  group   : ML_KEM_512\n  group   : SECP256R1\n"], rows)
+    assert f == ["key exchange group SECP256R1 is not ML-KEM"], f  # N12 downgrade oracle
     _, f, _ = check("other", [ok_log.replace("1010", "9999")], rows)
     assert f == [], f                                           # other config's rows ignored
     print("selftest ok")
