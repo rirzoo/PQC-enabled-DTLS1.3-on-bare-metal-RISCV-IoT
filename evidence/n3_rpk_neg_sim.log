@@ -1,0 +1,69 @@
+[warn] Epoll ADD(1) on fd 0 failed. Old events were 0; read change was 1 (add); write change was 0 (none); close change was 0 (none): Operation not permitted
+[jtagremote] loaded (0x2180a060)
+[gmii_ethernet] loaded (0x2180a060)
+[spdeeprom] loaded (addr = 0x0)
+[clocker] loaded
+[serial2tcp] loaded (0x2180a060)
+[serial2console] loaded (0x2180a060)
+[ethernet] loaded (0x2180a060)
+[xgmii_ethernet] loaded (0x2180a060)
+MDEBUG: Save time: -1, load_time: 0
+[clocker] sys_clk: freq_hz=1000000, phase_deg=0
+
+[1m        __   _ __      _  __[0m
+[1m       / /  (_) /____ | |/_/[0m
+[1m      / /__/ / __/ -_)>  <[0m
+[1m     /____/_/\__/\__/_/|_|[0m
+[1m   Build your hardware, easily![0m
+
+ (c) Copyright 2012-2025 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Dec  2 2026 12:26:43
+ BIOS CRC passed (a4bfb201)
+
+ LiteX git sha1: 5e429a5
+
+--=============== [1mSoC[0m ==================--
+[1mCPU[0m:		VexRiscv @ 1MHz
+[1mBUS[0m:		wishbone 32-bit @ 4GiB
+[1mCSR[0m:		32-bit data big ordering
+[1mROM[0m:		128.0KiB
+[1mSRAM[0m:		8.0KiB
+[1mMAIN-RAM[0m:	100.0MiB
+
+--========== [1mInitialization[0m ============--
+Ethernet init...
+Local IP: 192.168.1.50
+
+
+--============== [1mBoot[0m ==================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+Timeout
+Executing booted program at 0x40000000
+
+--============= [1mLiftoff![0m ===============--
+
+=== PQC-DTLS 1.3 RISC-V client ===
+Resolving server (192.168.1.100) via ARP...
+Server MAC resolved.
+Interrupt-driven RX enabled (ethmac irq 2).
+[cyc] sign key precompute (boot, once): 2729217
+Starting DTLS 1.3 handshake (ML-KEM-512, ML-DSA-44)...
+[cyc] hs_start @4473229 [simclk ps=14765178000000]
+[io] TX 927 bytes ... @4675658
+[io] TX 927 bytes done
+[io] RX 144 bytes -> wolfSSL @4723545
+[io] TX 1000 bytes ... @4956510
+[io] TX 1000 bytes done
+[io] RX 847 bytes -> wolfSSL @5021189
+[io] RX 84 bytes -> wolfSSL @6973460
+[io] RX 77 bytes -> wolfSSL @7047503
+[io] RX 1377 bytes -> wolfSSL @7135785
+[io] TX 24 bytes ... @7453164
+[io] TX 24 bytes done
+[hs] connect err -329 (t=3s)
+FAIL: wolfSSL_connect error -329
+

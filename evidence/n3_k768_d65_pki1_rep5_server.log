@@ -1,0 +1,97 @@
+(initial retransmit timeout: 50 s)
+(no HRR cookie on resumption)
+PQC-DTLS 1.3 server listening on 192.168.1.100:11111
+(flight pacing: 5000 us between datagrams)
+(server identity: certs/pki65/server-chain.pem)
+(mutual auth: requiring client ML-DSA cert, trust anchor certs/pki65/ca-cert.pem)
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: no
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: yes
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: no
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: yes
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: no
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: yes
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: no
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: yes
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: no
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555
+*** DTLS 1.3 handshake complete ***
+  version: DTLSv1.3
+  cipher : TLS_CHACHA20_POLY1305_SHA256
+  group  : ML_KEM_768
+  resumed: yes
+  client auth: verified ML-DSA-65 client cert (mutual auth)
+  client says: Hello from RISC-V DTLS 1.3 client!
+  replied; session done
+Client hello from 192.168.1.50:5555

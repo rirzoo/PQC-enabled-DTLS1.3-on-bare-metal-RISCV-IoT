@@ -1,0 +1,566 @@
+[warn] Epoll ADD(1) on fd 0 failed. Old events were 0; read change was 1 (add); write change was 0 (none); close change was 0 (none): Operation not permitted
+[jtagremote] loaded (0x32519060)
+[gmii_ethernet] loaded (0x32519060)
+[spdeeprom] loaded (addr = 0x0)
+[clocker] loaded
+[serial2tcp] loaded (0x32519060)
+[serial2console] loaded (0x32519060)
+[ethernet] loaded (0x32519060)
+[xgmii_ethernet] loaded (0x32519060)
+MDEBUG: Save time: -1, load_time: 0
+[clocker] sys_clk: freq_hz=1000000, phase_deg=0
+
+[1m        __   _ __      _  __[0m
+[1m       / /  (_) /____ | |/_/[0m
+[1m      / /__/ / __/ -_)>  <[0m
+[1m     /____/_/\__/\__/_/|_|[0m
+[1m   Build your hardware, easily![0m
+
+ (c) Copyright 2012-2025 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Dec  2 2026 12:26:43
+ BIOS CRC passed (a4bfb201)
+
+ LiteX git sha1: 5e429a5
+
+--=============== [1mSoC[0m ==================--
+[1mCPU[0m:		VexRiscv @ 1MHz
+[1mBUS[0m:		wishbone 32-bit @ 4GiB
+[1mCSR[0m:		32-bit data big ordering
+[1mROM[0m:		128.0KiB
+[1mSRAM[0m:		8.0KiB
+[1mMAIN-RAM[0m:	100.0MiB
+
+--========== [1mInitialization[0m ============--
+Ethernet init...
+Local IP: 192.168.1.50
+
+
+--============== [1mBoot[0m ==================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+Timeout
+Executing booted program at 0x40000000
+
+--============= [1mLiftoff![0m ===============--
+
+=== PQC-DTLS 1.3 RISC-V client ===
+Resolving server (192.168.1.100) via ARP...
+Server MAC resolved.
+Interrupt-driven RX enabled (ethmac irq 2).
+[cyc] sign key precompute (boot, once): 4935684
+Starting DTLS 1.3 handshake (ML-KEM-768, ML-DSA-65)...
+[cyc] hs_start @8262787 [simclk ps=18599531000000]
+[io] TX 1299 bytes ... @8532913
+[io] TX 1299 bytes done
+[io] RX 144 bytes -> wolfSSL @8588933
+[io] TX 1372 bytes ... @8908988
+[io] TX 1372 bytes done
+[io] RX 1167 bytes -> wolfSSL @8991368
+[io] RX 74 bytes -> wolfSSL @11721651
+[io] RX 77 bytes -> wolfSSL @11794241
+[io] RX 1400 bytes -> wolfSSL @11871388
+[io] RX 1400 bytes -> wolfSSL @12058135
+[io] RX 1400 bytes -> wolfSSL @12246868
+[io] RX 1400 bytes -> wolfSSL @12480547
+[io] RX 1400 bytes -> wolfSSL @12700537
+[io] RX 1400 bytes -> wolfSSL @12914049
+[io] RX 1400 bytes -> wolfSSL @13120404
+[io] RX 1400 bytes -> wolfSSL @13320025
+[io] RX 193 bytes -> wolfSSL @13501566
+[io] RX 1400 bytes -> wolfSSL @28760605
+[io] RX 1400 bytes -> wolfSSL @28948127
+[io] RX 615 bytes -> wolfSSL @29157689
+[io] RX 66 bytes -> wolfSSL @35317521
+[io] TX 1383 bytes ... @38283730
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @38488071
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @38692132
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @38896356
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @39100678
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @39304727
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @39508817
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @39713083
+[io] TX 1383 bytes done
+[io] TX 328 bytes ... @39808892
+[io] TX 328 bytes done
+[io] TX 1383 bytes ... @50884878
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @51089864
+[io] TX 1383 bytes done
+[io] TX 649 bytes ... @51217999
+[io] TX 649 bytes done
+[io] TX 66 bytes ... @51373795
+[io] TX 66 bytes done
+[io] RX 232 bytes -> wolfSSL @51490433
+[cyc] hs_end @51591081 [simclk ps=61929085000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 43328294 (rx-isr 89337, transport-idle 0)
+  rx datagrams: 19 seen, 0 ring drops, 0 MAC drops
+  handshake time: 43357 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 6
+[io] TX 56 bytes ... @51670284
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @51709740
+[io] TX 40 bytes ... @51856988
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @51883384
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-768, ML-DSA-65)...
+[cyc] rs_start @54130492 [simclk ps=64467552000000]
+[io] TX 332 bytes ... @54568047
+[io] TX 332 bytes done
+[io] RX 184 bytes -> wolfSSL @54605804
+[io] TX 1375 bytes ... @56885107
+[io] TX 1375 bytes done
+[io] TX 245 bytes ... @56937595
+[io] TX 245 bytes done
+[io] RX 1205 bytes -> wolfSSL @56991490
+[io] RX 36 bytes -> wolfSSL @59788187
+[io] RX 66 bytes -> wolfSSL @59847619
+[io] TX 66 bytes ... @60827803
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @60941515
+[cyc] rs_end @61018290 [simclk ps=71356336000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 6887798 (rx-isr 16000, transport-idle 0)
+  rx datagrams: 6 seen, 0 ring drops, 0 MAC drops
+  resumed time: 6915 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 6
+[io] TX 56 bytes ... @61095892
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @61135371
+[io] TX 40 bytes ... @61282439
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @61308770
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+Starting DTLS 1.3 handshake (ML-KEM-768, ML-DSA-65)...
+[cyc] hs_start @63559002 [simclk ps=73896062000000]
+[io] TX 1299 bytes ... @63830118
+[io] TX 1299 bytes done
+[io] RX 144 bytes -> wolfSSL @63886430
+[io] TX 1372 bytes ... @64206935
+[io] TX 1372 bytes done
+[io] RX 1167 bytes -> wolfSSL @64296137
+[io] RX 74 bytes -> wolfSSL @67020141
+[io] RX 77 bytes -> wolfSSL @67092897
+[io] RX 1400 bytes -> wolfSSL @67169890
+[io] RX 1400 bytes -> wolfSSL @67357772
+[io] RX 1400 bytes -> wolfSSL @67569904
+[io] RX 1400 bytes -> wolfSSL @67837236
+[io] RX 1400 bytes -> wolfSSL @68097212
+[io] RX 1400 bytes -> wolfSSL @68350740
+[io] RX 1400 bytes -> wolfSSL @68597396
+[io] RX 1400 bytes -> wolfSSL @68836952
+[io] RX 193 bytes -> wolfSSL @69058913
+[io] RX 1400 bytes -> wolfSSL @84359160
+[io] RX 1400 bytes -> wolfSSL @84547350
+[io] RX 615 bytes -> wolfSSL @84750592
+[io] RX 66 bytes -> wolfSSL @90896180
+[io] TX 1383 bytes ... @93871747
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @94074500
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @94277210
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @94479659
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @94682299
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @94884897
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @95087283
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @95289866
+[io] TX 1383 bytes done
+[io] TX 328 bytes ... @95385394
+[io] TX 328 bytes done
+[io] TX 1383 bytes ... @98642526
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @98845198
+[io] TX 1383 bytes done
+[io] TX 649 bytes ... @98972467
+[io] TX 649 bytes done
+[io] TX 66 bytes ... @99129458
+[io] TX 66 bytes done
+[io] RX 232 bytes -> wolfSSL @99246309
+[cyc] hs_end @99346796 [simclk ps=109684801000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 35787794 (rx-isr 86221, transport-idle 0)
+  rx datagrams: 19 seen, 0 ring drops, 0 MAC drops
+  handshake time: 35817 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 7
+[io] TX 56 bytes ... @99426023
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @99465355
+[io] TX 40 bytes ... @99612747
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @99639163
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-768, ML-DSA-65)...
+[cyc] rs_start @101887027 [simclk ps=112224403000000]
+[io] TX 332 bytes ... @102324898
+[io] TX 332 bytes done
+[io] RX 184 bytes -> wolfSSL @102362995
+[io] TX 1375 bytes ... @104646224
+[io] TX 1375 bytes done
+[io] TX 245 bytes ... @104699028
+[io] TX 245 bytes done
+[io] RX 1205 bytes -> wolfSSL @104753046
+[io] RX 36 bytes -> wolfSSL @107550059
+[io] RX 66 bytes -> wolfSSL @107609827
+[io] TX 66 bytes ... @108590453
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @108704509
+[cyc] rs_end @108781642 [simclk ps=119120004000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 6894615 (rx-isr 16649, transport-idle 0)
+  rx datagrams: 6 seen, 0 ring drops, 0 MAC drops
+  resumed time: 6923 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 7
+[io] TX 56 bytes ... @108859560
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @108899376
+[io] TX 40 bytes ... @109047011
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @109073678
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+Starting DTLS 1.3 handshake (ML-KEM-768, ML-DSA-65)...
+[cyc] hs_start @111323572 [simclk ps=121660948000000]
+[io] TX 1299 bytes ... @111595004
+[io] TX 1299 bytes done
+[io] RX 144 bytes -> wolfSSL @111651629
+[io] TX 1372 bytes ... @111972450
+[io] TX 1372 bytes done
+[io] RX 1167 bytes -> wolfSSL @112055178
+[io] RX 74 bytes -> wolfSSL @114785512
+[io] RX 77 bytes -> wolfSSL @114858584
+[io] RX 1400 bytes -> wolfSSL @114935873
+[io] RX 1400 bytes -> wolfSSL @115124222
+[io] RX 1400 bytes -> wolfSSL @115336494
+[io] RX 1400 bytes -> wolfSSL @115604306
+[io] RX 1400 bytes -> wolfSSL @115864697
+[io] RX 1400 bytes -> wolfSSL @116118318
+[io] RX 1400 bytes -> wolfSSL @116365300
+[io] RX 1400 bytes -> wolfSSL @116605228
+[io] RX 193 bytes -> wolfSSL @116827490
+[io] RX 1400 bytes -> wolfSSL @132128103
+[io] RX 1400 bytes -> wolfSSL @132316629
+[io] RX 615 bytes -> wolfSSL @132520305
+[io] RX 66 bytes -> wolfSSL @138666878
+[io] TX 1383 bytes ... @141642717
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @141845786
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @142048812
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @142251577
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @142454533
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @142657447
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @142860149
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @143063048
+[io] TX 1383 bytes done
+[io] TX 328 bytes ... @143158892
+[io] TX 328 bytes done
+[io] TX 1383 bytes ... @149579245
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @149782233
+[io] TX 1383 bytes done
+[io] TX 649 bytes ... @149909818
+[io] TX 649 bytes done
+[io] TX 66 bytes ... @150067125
+[io] TX 66 bytes done
+[io] RX 232 bytes -> wolfSSL @150184161
+[cyc] hs_end @150284833 [simclk ps=160623154000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 38961261 (rx-isr 86334, transport-idle 0)
+  rx datagrams: 19 seen, 0 ring drops, 0 MAC drops
+  handshake time: 38990 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 10
+[io] TX 56 bytes ... @150364692
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @150404442
+[io] TX 40 bytes ... @150552294
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @150579025
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-768, ML-DSA-65)...
+[cyc] rs_start @152826635 [simclk ps=163164011000000]
+[io] TX 332 bytes ... @153264506
+[io] TX 332 bytes done
+[io] RX 184 bytes -> wolfSSL @153302563
+[io] TX 1375 bytes ... @155581058
+[io] TX 1375 bytes done
+[io] TX 245 bytes ... @155633862
+[io] TX 245 bytes done
+[io] RX 1205 bytes -> wolfSSL @155687965
+[io] RX 36 bytes -> wolfSSL @158483954
+[io] RX 66 bytes -> wolfSSL @158543744
+[io] TX 66 bytes ... @159519606
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @159633682
+[cyc] rs_end @159710753 [simclk ps=170049115000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 6884118 (rx-isr 14336, transport-idle 0)
+  rx datagrams: 6 seen, 0 ring drops, 0 MAC drops
+  resumed time: 6915 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 10
+[io] TX 56 bytes ... @159792761
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @159832592
+[io] TX 40 bytes ... @159980282
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @160006991
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+Starting DTLS 1.3 handshake (ML-KEM-768, ML-DSA-65)...
+[cyc] hs_start @162256695 [simclk ps=172594071000000]
+[io] TX 1299 bytes ... @162528127
+[io] TX 1299 bytes done
+[io] RX 144 bytes -> wolfSSL @162584732
+[io] TX 1372 bytes ... @162905531
+[io] TX 1372 bytes done
+[io] RX 1167 bytes -> wolfSSL @163034887
+[io] RX 74 bytes -> wolfSSL @165713536
+[io] RX 77 bytes -> wolfSSL @165786604
+[io] RX 1400 bytes -> wolfSSL @165863848
+[io] RX 1400 bytes -> wolfSSL @166052184
+[io] RX 1400 bytes -> wolfSSL @166264469
+[io] RX 1400 bytes -> wolfSSL @166532230
+[io] RX 1400 bytes -> wolfSSL @166792746
+[io] RX 1400 bytes -> wolfSSL @167046231
+[io] RX 1400 bytes -> wolfSSL @167293379
+[io] RX 1400 bytes -> wolfSSL @167533406
+[io] RX 193 bytes -> wolfSSL @167755465
+[io] RX 1400 bytes -> wolfSSL @183055994
+[io] RX 1400 bytes -> wolfSSL @183244605
+[io] RX 615 bytes -> wolfSSL @183448288
+[io] RX 66 bytes -> wolfSSL @189594507
+[io] TX 1383 bytes ... @192570346
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @192773415
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @192976441
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @193179206
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @193382162
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @193585076
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @193787778
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @193990677
+[io] TX 1383 bytes done
+[io] TX 328 bytes ... @194086521
+[io] TX 328 bytes done
+[io] TX 1383 bytes ... @198987349
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @199190337
+[io] TX 1383 bytes done
+[io] TX 649 bytes ... @199317922
+[io] TX 649 bytes done
+[io] TX 66 bytes ... @199475229
+[io] TX 66 bytes done
+[io] RX 232 bytes -> wolfSSL @199592188
+[cyc] hs_end @199692840 [simclk ps=210031161000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 37436145 (rx-isr 84681, transport-idle 0)
+  rx datagrams: 19 seen, 0 ring drops, 0 MAC drops
+  handshake time: 37465 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 12
+[io] TX 56 bytes ... @199772699
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @199812474
+[io] TX 40 bytes ... @199960052
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @199986742
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-768, ML-DSA-65)...
+[cyc] rs_start @202234492 [simclk ps=212571868000000]
+[io] TX 332 bytes ... @202672363
+[io] TX 332 bytes done
+[io] RX 184 bytes -> wolfSSL @202710440
+[io] TX 1375 bytes ... @204989804
+[io] TX 1375 bytes done
+[io] TX 245 bytes ... @205042608
+[io] TX 245 bytes done
+[io] RX 1205 bytes -> wolfSSL @205096350
+[io] RX 36 bytes -> wolfSSL @207892969
+[io] RX 66 bytes -> wolfSSL @207952781
+[io] TX 66 bytes ... @208933446
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @209047492
+[cyc] rs_end @209124585 [simclk ps=219462947000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 6890093 (rx-isr 15938, transport-idle 0)
+  rx datagrams: 6 seen, 0 ring drops, 0 MAC drops
+  resumed time: 6918 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 12
+[io] TX 56 bytes ... @209202819
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @209242754
+[io] TX 40 bytes ... @209390566
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @209417294
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+Starting DTLS 1.3 handshake (ML-KEM-768, ML-DSA-65)...
+[cyc] hs_start @211667484 [simclk ps=222004860000000]
+[io] TX 1299 bytes ... @211938916
+[io] TX 1299 bytes done
+[io] RX 144 bytes -> wolfSSL @211995514
+[io] TX 1372 bytes ... @212316333
+[io] TX 1372 bytes done
+[io] RX 1167 bytes -> wolfSSL @212399058
+[io] RX 74 bytes -> wolfSSL @215130291
+[io] RX 77 bytes -> wolfSSL @215203421
+[io] RX 1400 bytes -> wolfSSL @215280644
+[io] RX 1400 bytes -> wolfSSL @215468798
+[io] RX 1400 bytes -> wolfSSL @215681163
+[io] RX 1400 bytes -> wolfSSL @215948659
+[io] RX 1400 bytes -> wolfSSL @216209164
+[io] RX 1400 bytes -> wolfSSL @216462660
+[io] RX 1400 bytes -> wolfSSL @216709757
+[io] RX 1400 bytes -> wolfSSL @216949849
+[io] RX 193 bytes -> wolfSSL @217171792
+[io] RX 1400 bytes -> wolfSSL @232476373
+[io] RX 1400 bytes -> wolfSSL @232665146
+[io] RX 615 bytes -> wolfSSL @232868571
+[io] RX 66 bytes -> wolfSSL @239014638
+[io] TX 1383 bytes ... @241990477
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @242193546
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @242396572
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @242599337
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @242802293
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @243005207
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @243207909
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @243410808
+[io] TX 1383 bytes done
+[io] TX 328 bytes ... @243506652
+[io] TX 328 bytes done
+[io] TX 1383 bytes ... @249831432
+[io] TX 1383 bytes done
+[io] TX 1383 bytes ... @250034420
+[io] TX 1383 bytes done
+[io] TX 649 bytes ... @250162005
+[io] TX 649 bytes done
+[io] TX 66 bytes ... @250319312
+[io] TX 66 bytes done
+[io] RX 232 bytes -> wolfSSL @250436164
+[cyc] hs_end @250536834 [simclk ps=260875155000000]
+
+*** DTLS 1.3 handshake COMPLETE ***
+  handshake cycles: 38869350 (rx-isr 87211, transport-idle 0)
+  rx datagrams: 19 seen, 0 ring drops, 0 MAC drops
+  handshake time: 38898 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 15
+[io] TX 56 bytes ... @250616693
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @250656562
+[io] TX 40 bytes ... @250803988
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @250830700
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+Starting DTLS 1.3 resumed (ML-KEM-768, ML-DSA-65)...
+[cyc] rs_start @253077738 [simclk ps=263415114000000]
+[io] TX 332 bytes ... @253515609
+[io] TX 332 bytes done
+[io] RX 184 bytes -> wolfSSL @253553645
+[io] TX 1375 bytes ... @255883368
+[io] TX 1375 bytes done
+[io] TX 245 bytes ... @255936172
+[io] TX 245 bytes done
+[io] RX 1205 bytes -> wolfSSL @255989911
+[io] RX 36 bytes -> wolfSSL @258841110
+[io] RX 66 bytes -> wolfSSL @258900858
+[io] TX 66 bytes ... @259876947
+[io] TX 66 bytes done
+[io] RX 40 bytes -> wolfSSL @259990969
+[cyc] rs_end @260068062 [simclk ps=270406424000000]
+
+*** DTLS 1.3 resumed COMPLETE ***
+  resumed cycles: 6990324 (rx-isr 15983, transport-idle 0)
+  rx datagrams: 6 seen, 0 ring drops, 0 MAC drops
+  resumed time: 7018 ms (sim-time; incl. transport + server pacing)
+  version : DTLSv1.3
+  cipher  : TLS13-CHACHA20-POLY1305-SHA256
+  group   : ML_KEM_768
+  sign attempts (cumulative): 15
+[io] TX 56 bytes ... @260146296
+[io] TX 56 bytes done
+  wrote 34 app bytes
+[io] RX 190 bytes -> wolfSSL @260185961
+[io] TX 40 bytes ... @260334042
+[io] TX 40 bytes done
+[io] RX 59 bytes -> wolfSSL @260360711
+  server says: Hello from PQC-DTLS 1.3 Linux server!
+  session reused: yes
+=== session done ===
+  heap high-water: 144364 bytes
+

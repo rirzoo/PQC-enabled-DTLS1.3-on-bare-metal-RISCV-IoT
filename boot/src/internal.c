@@ -15019,7 +15019,14 @@ PRAGMA_GCC_DIAG_POP
 
 #ifdef WOLFSSL_SMALL_CERT_VERIFY
     /* get signature check failures from above */
-    if (ret == 0)
+    if (ret == 0
+    #ifdef HAVE_RPK
+        /* PQC-DTLS patch (N3): an RFC 7250 raw public key has no signature, so the
+         * X.509 parse in wc_CheckCertSignature always fails on it (ASN_PARSE_E).
+         * Its type was matched to the negotiated one above; the app pins the key. */
+        && !args->dCert->isRPK
+    #endif
+       )
         ret = sigRet;
 #endif
 

@@ -94,7 +94,20 @@ CFLAGS += -DHS_REPEAT=$(HS_REPEAT)
 KEM ?= 512
 DSA ?= 44
 CFLAGS += -DDTLS_KEM=$(KEM) -DDTLS_KEM_GROUP=WOLFSSL_ML_KEM_$(KEM) -DDTLS_DSA=$(DSA)
-ifeq ($(DSA),44)
+#   PKI=1             N3: trust only an ML-DSA root CA (boot/certs_pkiNN.h) and present
+#                     client leaf + intermediate (boot/client_certs_pkiNN.h); server
+#                     DTLS_CERT_DIR=certs/pkiNN. Default 0: self-signed peer certs pinned.
+#   RPK=1             N3 comparison: RFC 7250 raw public keys, no certificates. Presents the
+#                     client's SubjectPublicKeyInfo and pins the server's (boot/certs_rpkNN.h);
+#                     server DTLS_CERT_DIR=certs/rpkNN (host wolfSSL --enable-rpk).
+PKI ?= 0
+RPK ?= 0
+ifeq ($(PKI),1)
+CFLAGS += -DCERTS_HEADER='"certs_pki$(DSA).h"' -DCLIENT_CERTS_HEADER='"client_certs_pki$(DSA).h"'
+else ifeq ($(RPK),1)
+CFLAGS += -DDTLS_RPK -DHAVE_RPK -DWOLFSSL_ALWAYS_VERIFY_CB
+CFLAGS += -DCERTS_HEADER='"certs_rpk$(DSA).h"' -DCLIENT_CERTS_HEADER='"client_certs_rpk$(DSA).h"'
+else ifeq ($(DSA),44)
 CFLAGS += -DCERTS_HEADER='"certs.h"' -DCLIENT_CERTS_HEADER='"client_certs.h"'
 else
 CFLAGS += -DCERTS_HEADER='"certs_mldsa$(DSA).h"' -DCLIENT_CERTS_HEADER='"client_certs_mldsa$(DSA).h"'

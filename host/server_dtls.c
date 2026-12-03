@@ -30,6 +30,20 @@
 #define KEY_FILE        "certs/server-key.pem"
 #define CLIENT_CA_FILE  "certs/client-cert.pem"  /* trust anchor for the client's self-signed cert */
 
+#ifdef HAVE_RPK
+/* N3 RPK comparison (RFC 7250): wolfSSL accepts any raw public key, so the app pins
+ * it. Needs WOLFSSL_ALWAYS_VERIFY_CB so the callback runs on the peer's leaf entry;
+ * store->certs[0] is that entry's DER (the client's SubjectPublicKeyInfo). */
+static unsigned char g_pin[8192];
+static long g_pin_len;
+static int rpk_pin_cb(int preverify, WOLFSSL_X509_STORE_CTX *st)
+{
+    (void)preverify;
+    return st->totalCerts > 0 && (long)st->certs[0].length == g_pin_len &&
+           memcmp(st->certs[0].buffer, g_pin, (size_t)g_pin_len) == 0;
+}
+#endif
+
 /*
  * Paced DTLS send. The RISC-V client runs in a ~1 MHz Verilator sim and its
  * liteeth MAC has only a couple of hardware RX slots. wolfSSL flushes an entire
@@ -128,10 +142,39 @@ int main(int argc, char **argv)
         snprintf(cert_file, sizeof(cert_file), "%s/server-cert.pem", cert_dir);
         snprintf(key_file, sizeof(key_file), "%s/server-key.pem", cert_dir);
         snprintf(ca_file, sizeof(ca_file), "%s/client-cert.pem", cert_dir);
+        /* N3 PKI layout (scripts/gen_certs.sh pki): send leaf + intermediate, trust the root. */
+        char p[256];
+        snprintf(p, sizeof(p), "%s/server-chain.pem", cert_dir);
+        if (access(p, R_OK) == 0) memcpy(cert_file, p, sizeof(p));
+        snprintf(p, sizeof(p), "%s/ca-cert.pem", cert_dir);
+        if (access(p, R_OK) == 0) memcpy(ca_file, p, sizeof(p));
     }
     const char *dsa = !cert_dir ? "44" : strstr(cert_dir, "87") ? "87" : strstr(cert_dir, "65") ? "65" : "44";
-    printf("(server identity: %s)\n", cert_file);
-    if (wolfSSL_CTX_use_certificate_file(ctx, cert_file, WOLFSSL_FILETYPE_PEM)
+    int rpk = 0;
+#ifdef HAVE_RPK
+    /* N3 RPK layout (certs/rpkNN): present server-rpk.der, pin client-rpk.der. */
+    char rpk_file[256];
+    snprintf(rpk_file, sizeof(rpk_file), "%s/server-rpk.der", cert_dir ? cert_dir : "certs");
+    if (access(rpk_file, R_OK) == 0) {
+        char ctype[] = { WOLFSSL_CERT_TYPE_RPK };
+        char pin_file[256];
+        snprintf(pin_file, sizeof(pin_file), "%s/client-rpk.der", cert_dir);
+        FILE *f = fopen(pin_file, "rb");
+        g_pin_len = f ? (long)fread(g_pin, 1, sizeof(g_pin), f) : 0;
+        if (f) fclose(f);
+        if (g_pin_len <= 0 ||
+            wolfSSL_CTX_set_server_cert_type(ctx, ctype, 1) != WOLFSSL_SUCCESS ||
+            wolfSSL_CTX_set_client_cert_type(ctx, ctype, 1) != WOLFSSL_SUCCESS ||
+            wolfSSL_CTX_use_certificate_file(ctx, rpk_file, WOLFSSL_FILETYPE_ASN1)
+                != WOLFSSL_SUCCESS) {
+            fprintf(stderr, "RPK setup (%s, %s) failed\n", rpk_file, pin_file); return 1;
+        }
+        rpk = 1;
+        printf("(server identity: raw public key %s; pinned client key %s)\n", rpk_file, pin_file);
+    }
+#endif
+    if (!rpk) printf("(server identity: %s)\n", cert_file);
+    if (!rpk && wolfSSL_CTX_use_certificate_chain_file(ctx, cert_file)
             != WOLFSSL_SUCCESS) {
         fprintf(stderr, "load cert %s failed\n", cert_file); return 1;
     }
@@ -146,6 +189,13 @@ int main(int argc, char **argv)
      * only, the production configuration. */
     const char *mutual_env = getenv("DTLS_MUTUAL");
     int mutual = (mutual_env && atoi(mutual_env) != 0);
+#ifdef HAVE_RPK
+    if (mutual && rpk) {
+        wolfSSL_CTX_set_verify(ctx,
+            WOLFSSL_VERIFY_PEER | WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, rpk_pin_cb);
+        printf("(mutual auth: requiring the pinned client raw public key)\n");
+    } else
+#endif
     if (mutual) {
         if (wolfSSL_CTX_load_verify_locations(ctx, ca_file, NULL)
                 != WOLFSSL_SUCCESS) {
@@ -206,7 +256,8 @@ int main(int argc, char **argv)
              * wolfSSL_accept() can only succeed if the client presented a cert
              * that verified against ca_file. Reaching here is the proof. */
             if (mutual)
-                printf("  client auth: verified ML-DSA-%s client cert (mutual auth)\n", dsa);
+                printf("  client auth: verified ML-DSA-%s client %s (mutual auth)\n", dsa,
+                       rpk ? "raw public key (pinned)" : "cert");
 
             char buf[256];
             int n = wolfSSL_read(ssl, buf, sizeof(buf) - 1);
