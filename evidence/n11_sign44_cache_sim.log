@@ -1,0 +1,274 @@
+[warn] Epoll ADD(1) on fd 0 failed. Old events were 0; read change was 1 (add); write change was 0 (none); close change was 0 (none): Operation not permitted
+[jtagremote] loaded (0x315b3060)
+[gmii_ethernet] loaded (0x315b3060)
+[spdeeprom] loaded (addr = 0x0)
+[clocker] loaded
+[serial2tcp] loaded (0x315b3060)
+[serial2console] loaded (0x315b3060)
+[ethernet] loaded (0x315b3060)
+[xgmii_ethernet] loaded (0x315b3060)
+MDEBUG: Save time: -1, load_time: 0
+[clocker] sys_clk: freq_hz=1000000, phase_deg=0
+
+[1m        __   _ __      _  __[0m
+[1m       / /  (_) /____ | |/_/[0m
+[1m      / /__/ / __/ -_)>  <[0m
+[1m     /____/_/\__/\__/_/|_|[0m
+[1m   Build your hardware, easily![0m
+
+ (c) Copyright 2012-2025 Enjoy-Digital
+ (c) Copyright 2007-2015 M-Labs
+
+ BIOS built on Dec  2 2026 12:26:43
+ BIOS CRC passed (a4bfb201)
+
+ LiteX git sha1: 5e429a5
+
+--=============== [1mSoC[0m ==================--
+[1mCPU[0m:		VexRiscv @ 1MHz
+[1mBUS[0m:		wishbone 32-bit @ 4GiB
+[1mCSR[0m:		32-bit data big ordering
+[1mROM[0m:		128.0KiB
+[1mSRAM[0m:		8.0KiB
+[1mMAIN-RAM[0m:	100.0MiB
+
+--========== [1mInitialization[0m ============--
+Ethernet init...
+Local IP: 192.168.1.50
+
+
+--============== [1mBoot[0m ==================--
+Booting from serial...
+Press Q or ESC to abort boot completely.
+sL5DdSMmkekro
+Timeout
+Executing booted program at 0x40000000
+
+--============= [1mLiftoff![0m ===============--
+
+=== PQC-DTLS 1.3 RISC-V client ===
+Resolving server (192.168.1.100) via ARP...
+Server MAC resolved.
+Interrupt-driven RX enabled (ethmac irq 2).
+[bench] begin
+[io] TX 1400 bytes ... @12345678
+[bench] printf_io_line,3793
+[bench] sha256_1KiB,154761
+[bench] keccak_f1600_x1,26296
+[bench] keccak_f1600_x10,238954
+[bench] aesgcm128_setkey,81191
+[bench] aesgcm128_enc_1KiB,4037392
+[bench] chacha20poly1305_enc_1KiB,88135
+[bench] mlkem512_keygen,764087
+[bench] mlkem512_encap,985071
+[bench] mlkem512_decap,1067694
+[bench] mlkem512_keygen,766219
+[bench] mlkem512_encap,984168
+[bench] mlkem512_decap,1066552
+[bench] mldsa44_cert_verify,6241011
+[bench] mldsa44_cert_verify,6244500
+[bench] mldsa44_privkey_decode,2724618
+[bench] mldsa44_sign,3021801
+[sign] 44,0,3021801,2
+[bench] mldsa44_sign,6845474
+[sign] 44,1,6845474,5
+[bench] mldsa44_sign,1810699
+[sign] 44,2,1810699,1
+[bench] mldsa44_sign,5254543
+[sign] 44,3,5254543,4
+[bench] mldsa44_sign,4202619
+[sign] 44,4,4202619,3
+[bench] mldsa44_sign,1810640
+[sign] 44,5,1810640,1
+[bench] mldsa44_sign,1810625
+[sign] 44,6,1810625,1
+[bench] mldsa44_sign,8056039
+[sign] 44,7,8056039,6
+[bench] mldsa44_sign,4385136
+[sign] 44,8,4385136,3
+[bench] mldsa44_sign,14173997
+[sign] 44,9,14173997,11
+[bench] mldsa44_sign,5285790
+[sign] 44,10,5285790,4
+[bench] mldsa44_sign,9350551
+[sign] 44,11,9350551,7
+[bench] mldsa44_sign,12946472
+[sign] 44,12,12946472,10
+[bench] mldsa44_sign,1810661
+[sign] 44,13,1810661,1
+[bench] mldsa44_sign,8338583
+[sign] 44,14,8338583,6
+[bench] mldsa44_sign,5425023
+[sign] 44,15,5425023,4
+[bench] mldsa44_sign,6775840
+[sign] 44,16,6775840,5
+[bench] mldsa44_sign,9160233
+[sign] 44,17,9160233,7
+[bench] mldsa44_sign,7608414
+[sign] 44,18,7608414,6
+[bench] mldsa44_sign,7814049
+[sign] 44,19,7814049,6
+[bench] mldsa44_sign,5315782
+[sign] 44,20,5315782,4
+[bench] mldsa44_sign,4166125
+[sign] 44,21,4166125,3
+[bench] mldsa44_sign,6570634
+[sign] 44,22,6570634,5
+[bench] mldsa44_sign,4275569
+[sign] 44,23,4275569,3
+[bench] mldsa44_sign,4244067
+[sign] 44,24,4244067,3
+[bench] mldsa44_sign,7890736
+[sign] 44,25,7890736,6
+[bench] mldsa44_sign,22615676
+[sign] 44,26,22615676,18
+[bench] mldsa44_sign,9087477
+[sign] 44,27,9087477,7
+[bench] mldsa44_sign,2958507
+[sign] 44,28,2958507,2
+[bench] mldsa44_sign,1810527
+[sign] 44,29,1810527,1
+[bench] mldsa44_sign,1810592
+[sign] 44,30,1810592,1
+[bench] mldsa44_sign,1810658
+[sign] 44,31,1810658,1
+[bench] mldsa44_sign,6730612
+[sign] 44,32,6730612,5
+[bench] mldsa44_sign,4274439
+[sign] 44,33,4274439,3
+[bench] mldsa44_sign,8137970
+[sign] 44,34,8137970,6
+[bench] mldsa44_sign,3134436
+[sign] 44,35,3134436,2
+[bench] mldsa44_sign,1810583
+[sign] 44,36,1810583,1
+[bench] mldsa44_sign,6772039
+[sign] 44,37,6772039,5
+[bench] mldsa44_sign,1810580
+[sign] 44,38,1810580,1
+[bench] mldsa44_sign,5378240
+[sign] 44,39,5378240,4
+[bench] mldsa44_sign,4340092
+[sign] 44,40,4340092,3
+[bench] mldsa44_sign,5522527
+[sign] 44,41,5522527,4
+[bench] mldsa44_sign,1810647
+[sign] 44,42,1810647,1
+[bench] mldsa44_sign,1810748
+[sign] 44,43,1810748,1
+[bench] mldsa44_sign,4198313
+[sign] 44,44,4198313,3
+[bench] mldsa44_sign,3132733
+[sign] 44,45,3132733,2
+[bench] mldsa44_sign,9562605
+[sign] 44,46,9562605,7
+[bench] mldsa44_sign,2989231
+[sign] 44,47,2989231,2
+[bench] mldsa44_sign,12575544
+[sign] 44,48,12575544,10
+[bench] mldsa44_sign,29886149
+[sign] 44,49,29886149,24
+[bench] mldsa44_sign,18092577
+[sign] 44,50,18092577,14
+[bench] mldsa44_sign,14355411
+[sign] 44,51,14355411,11
+[bench] mldsa44_sign,7843735
+[sign] 44,52,7843735,6
+[bench] mldsa44_sign,5346746
+[sign] 44,53,5346746,4
+[bench] mldsa44_sign,3096868
+[sign] 44,54,3096868,2
+[bench] mldsa44_sign,2988580
+[sign] 44,55,2988580,2
+[bench] mldsa44_sign,1810525
+[sign] 44,56,1810525,1
+[bench] mldsa44_sign,1810629
+[sign] 44,57,1810629,1
+[bench] mldsa44_sign,9564323
+[sign] 44,58,9564323,7
+[bench] mldsa44_sign,6676880
+[sign] 44,59,6676880,5
+[bench] mldsa44_sign,6727753
+[sign] 44,60,6727753,5
+[bench] mldsa44_sign,10218233
+[sign] 44,61,10218233,8
+[bench] mldsa44_sign,6729533
+[sign] 44,62,6729533,5
+[bench] mldsa44_sign,1810619
+[sign] 44,63,1810619,1
+[bench] mldsa44_sign,10652499
+[sign] 44,64,10652499,8
+[bench] mldsa44_sign,14132841
+[sign] 44,65,14132841,11
+[bench] mldsa44_sign,4493105
+[sign] 44,66,4493105,3
+[bench] mldsa44_sign,4102824
+[sign] 44,67,4102824,3
+[bench] mldsa44_sign,3167248
+[sign] 44,68,3167248,2
+[bench] mldsa44_sign,8096522
+[sign] 44,69,8096522,6
+[bench] mldsa44_sign,2987705
+[sign] 44,70,2987705,2
+[bench] mldsa44_sign,3054131
+[sign] 44,71,3054131,2
+[bench] mldsa44_sign,6814082
+[sign] 44,72,6814082,5
+[bench] mldsa44_sign,12822180
+[sign] 44,73,12822180,10
+[bench] mldsa44_sign,5410195
+[sign] 44,74,5410195,4
+[bench] mldsa44_sign,8443098
+[sign] 44,75,8443098,6
+[bench] mldsa44_sign,3022348
+[sign] 44,76,3022348,2
+[bench] mldsa44_sign,1810537
+[sign] 44,77,1810537,1
+[bench] mldsa44_sign,4419904
+[sign] 44,78,4419904,3
+[bench] mldsa44_sign,4317200
+[sign] 44,79,4317200,3
+[bench] mldsa44_sign,5314500
+[sign] 44,80,5314500,4
+[bench] mldsa44_sign,8464184
+[sign] 44,81,8464184,6
+[bench] mldsa44_sign,15256191
+[sign] 44,82,15256191,12
+[bench] mldsa44_sign,3022121
+[sign] 44,83,3022121,2
+[bench] mldsa44_sign,2990773
+[sign] 44,84,2990773,2
+[bench] mldsa44_sign,4168152
+[sign] 44,85,4168152,3
+[bench] mldsa44_sign,8069077
+[sign] 44,86,8069077,6
+[bench] mldsa44_sign,11662473
+[sign] 44,87,11662473,9
+[bench] mldsa44_sign,10383163
+[sign] 44,88,10383163,8
+[bench] mldsa44_sign,6711813
+[sign] 44,89,6711813,5
+[bench] mldsa44_sign,1810681
+[sign] 44,90,1810681,1
+[bench] mldsa44_sign,10342466
+[sign] 44,91,10342466,8
+[bench] mldsa44_sign,4418135
+[sign] 44,92,4418135,3
+[bench] mldsa44_sign,1810599
+[sign] 44,93,1810599,1
+[bench] mldsa44_sign,2958719
+[sign] 44,94,2958719,2
+[bench] mldsa44_sign,6808384
+[sign] 44,95,6808384,5
+[bench] mldsa44_sign,9021416
+[sign] 44,96,9021416,7
+[bench] mldsa44_sign,13202430
+[sign] 44,97,13202430,10
+[bench] mldsa44_sign,4445491
+[sign] 44,98,4445491,3
+[bench] mldsa44_sign,1810614
+[sign] 44,99,1810614,1
+[bench] mldsa44_verify_raw,3226812
+[bench] verify ret=0 res=0
+[bench] end
+

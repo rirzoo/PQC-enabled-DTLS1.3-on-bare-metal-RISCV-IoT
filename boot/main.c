@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>          /* sbrk: heap high-water mark */
 #include <generated/csr.h>
 #include <generated/soc.h>   /* CONFIG_CLOCK_FREQUENCY */
 #include <irq.h>
@@ -18,11 +19,16 @@
 
 #include <wolfssl/wolfcrypt/settings.h>
 #include <wolfssl/ssl.h>
+word32 LowResTimer(void);       /* dtls_io.c (USER_TICKS): session-expiry clock */
 
 #include "dtls_io.h"
 #include CERTS_HEADER        /* server_cert_der[] - trusted CA (server's self-signed cert); make DSA= */
 #ifdef DTLS_MUTUAL_AUTH
-#include "client_certs.h"   /* client_cert_der[] + client_key_der[] - client identity (mutual auth) */
+#include CLIENT_CERTS_HEADER /* client_cert_der[] + client_key_der[] - client identity (mutual auth); make DSA= */
+#endif
+#ifdef DTLS_SIGN_CACHE
+#include <wolfssl/wolfcrypt/cryptocb.h>
+#include <wolfssl/wolfcrypt/dilithium.h>
 #endif
 #ifdef CYCLE_BENCH
 #include "bench.c"          /* per-op wolfCrypt cycle counts, no network (same TU: shares certs.h) */
@@ -68,6 +74,50 @@ int CustomRngGenerateBlock(unsigned char *output, unsigned int sz)
 #ifndef DTLS_RESUME
 #define DTLS_RESUME 1
 #endif
+#ifndef HS_REPEAT
+#define HS_REPEAT 1
+#endif
+
+#ifdef DTLS_SIGN_CACHE
+/* N11: the client's ML-DSA key, decoded once at boot. With WC_DILITHIUM_CACHE_PRIV_VECTORS
+ * the decode precomputes matrix A and the NTT-form private vectors, so each CertificateVerify
+ * sign costs only its rejection-sampling attempts. wolfSSL holds the key as an ID
+ * (wolfSSL_CTX_use_PrivateKey_Id) and its sign call lands in sign_cb. */
+#define SIGN_DEVID 1
+static dilithium_key g_sign_key;
+
+static int sign_cb(int devId, wc_CryptoInfo *info, void *cbCtx)
+{
+    (void)devId; (void)cbCtx;
+    if (info->algo_type != WC_ALGO_TYPE_PK || info->pk.type != WC_PK_TYPE_PQC_SIG_SIGN ||
+        info->pk.pqc_sign.type != WC_PQC_SIG_TYPE_DILITHIUM ||
+        info->pk.pqc_sign.preHashType != WC_HASH_TYPE_NONE)
+        return CRYPTOCB_UNAVAILABLE;
+    return wc_dilithium_sign_ctx_msg(info->pk.pqc_sign.context, info->pk.pqc_sign.contextLen,
+                                     info->pk.pqc_sign.in, info->pk.pqc_sign.inlen,
+                                     info->pk.pqc_sign.out, info->pk.pqc_sign.outlen,
+                                     &g_sign_key, info->pk.pqc_sign.rng);
+}
+
+static int load_sign_key(WOLFSSL_CTX *ctx)
+{
+    static const unsigned char key_id[] = "client";
+    word32 idx = 0;
+    uint64_t t = dtls_cycles();
+    if (wc_dilithium_init(&g_sign_key) != 0 ||
+        wc_dilithium_set_level(&g_sign_key, DTLS_DSA == 87 ? WC_ML_DSA_87 :
+                               DTLS_DSA == 65 ? WC_ML_DSA_65 : WC_ML_DSA_44) != 0 ||
+        wc_Dilithium_PrivateKeyDecode(client_key_der, &idx, &g_sign_key,
+                                      client_key_der_len) != 0)
+        return -1;
+    printf("[cyc] sign key precompute (boot, once): %lu\n", (unsigned long)(dtls_cycles() - t));
+    if (wc_CryptoCb_RegisterDevice(SIGN_DEVID, sign_cb, NULL) != 0)
+        return -1;
+    /* After the client cert: the cert sets the key type wolfSSL signs with. */
+    return wolfSSL_CTX_use_PrivateKey_Id(ctx, key_id, sizeof(key_id) - 1, SIGN_DEVID)
+           == WOLFSSL_SUCCESS ? 0 : -1;
+}
+#endif
 
 /* New DTLS 1.3 client session; resumes `sess` when non-NULL. */
 static WOLFSSL *new_session(WOLFSSL_CTX *ctx, WOLFSSL_SESSION *sess)
@@ -90,13 +140,22 @@ static WOLFSSL *new_session(WOLFSSL_CTX *ctx, WOLFSSL_SESSION *sess)
     /* Post-quantum key exchange: ML-KEM-512 (also on resumption: psk_dhe_ke keeps
      * forward secrecy). RESUME_PSK_KE resumes with psk_ke only: no key share,
      * no ML-KEM, no forward secrecy for the resumed session. */
+    /* Offer ONLY the ML-KEM group. When the ClientHello would not fit one datagram
+     * (ML-KEM-1024, or 768 with a ticket), wolfSSL sends an empty key share and the
+     * server picks from supported_groups; the default list starts with secp256r1,
+     * so the server picked classical ECDH (N12). */
+    int groups[1] = { DTLS_KEM_GROUP };
+    if (wolfSSL_set_groups(ssl, groups, 1) != WOLFSSL_SUCCESS) {
+        printf("FATAL: set_groups(ML-KEM-%d) failed\n", DTLS_KEM);
+        goto fail;
+    }
     if (wolfSSL_UseKeyShare(ssl, DTLS_KEM_GROUP) != WOLFSSL_SUCCESS) {
         printf("FATAL: UseKeyShare(ML-KEM-%d) failed\n", DTLS_KEM);
         goto fail;
     }
     if (sess != NULL) {
         if (wolfSSL_set_session(ssl, sess) != WOLFSSL_SUCCESS) {
-            printf("FATAL: set_session failed\n");
+            printf("FATAL: set_session failed (wolfSSL clock %lu s)\n", (unsigned long)LowResTimer());
             goto fail;
         }
 #ifdef RESUME_PSK_KE
@@ -275,22 +334,37 @@ int main(void)
         printf("FATAL: use_certificate_buffer (client) failed\n");
         return -1;
     }
+#ifdef DTLS_SIGN_CACHE
+    if (load_sign_key(ctx) != 0) {
+        printf("FATAL: client sign key (crypto callback) setup failed\n");
+        return -1;
+    }
+#else
     if (wolfSSL_CTX_use_PrivateKey_buffer(ctx, client_key_der, client_key_der_len,
                                           WOLFSSL_FILETYPE_ASN1) != WOLFSSL_SUCCESS) {
         printf("FATAL: use_PrivateKey_buffer (client) failed\n");
         return -1;
     }
 #endif
+#endif
 
     /* Device lifecycle: one full handshake, then resume with the ticket the server
      * sent (NewSessionTicket, processed inside wolfSSL_read). RESUME=0 at build time
-     * (boot/Makefile) runs the full handshake only. */
+     * (boot/Makefile) runs the full handshake only. HS_REPEAT=N repeats that cycle N
+     * times in one boot (N11: sign-time distribution over many handshakes). */
+    for (int rep = 0; rep < HS_REPEAT; rep++) {
     WOLFSSL_SESSION *sess = NULL;
     for (int round = 0; round < 1 + DTLS_RESUME; round++) {
         WOLFSSL *ssl = new_session(ctx, sess);
         if (ssl == NULL)
             goto cleanup;
         int ok = handshake(ssl, round ? "rs" : "hs", round ? "resumed" : "handshake") == 0;
+#ifdef DILITHIUM_COUNT_ATTEMPTS
+        {   /* N11 stats: ML-DSA sign attempts so far (cumulative; diff per handshake) */
+            extern word32 wc_dilithium_sign_attempts;
+            printf("  sign attempts (cumulative): %lu\n", (unsigned long)wc_dilithium_sign_attempts);
+        }
+#endif
         if (ok) {
             exchange(ssl);
             if (round == 0)
@@ -308,8 +382,13 @@ int main(void)
         }
     }
     wolfSSL_SESSION_free(sess);
+    }
 
     printf("=== session done ===\n");
+    {   /* picolibc's sbrk only grows, so the break is the heap high-water mark */
+        extern char __heap_start[];
+        printf("  heap high-water: %lu bytes\n", (unsigned long)((char *)sbrk(0) - __heap_start));
+    }
     dtls_prof_dump();
 
 cleanup:

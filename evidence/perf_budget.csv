@@ -10,7 +10,7 @@ chacha20poly1305_enc_1KiB,prod,86197,2,2026-12-02,ops_prod_chacha,84 cycles/byte
 mlkem512_keygen,prod,761722,2,2026-12-02,bench_ops_base,ClientHello key share
 mlkem512_encap,prod,982873,2,2026-12-02,bench_ops_base,server-side op (reference)
 mlkem512_decap,prod,1069614,2,2026-12-02,bench_ops_base,ServerHello
-mldsa44_cert_verify,prod,3796922,2,2026-12-02,bench_ops_base,DER parse + 1 ML-DSA-44 verify
+mldsa44_cert_verify,prod,3877844,2,2026-12-03,kat_n11,DER parse + 1 ML-DSA-44 verify; +1.7% by N12 build, +0.5% N11 crypto-callback dispatch
 mldsa44_sign,mutual,10631917,5,2026-12-02,bench_ops_mutual,WORST of 5 samples (rejection sampling; mean 7.22M)
 handshake_compute,aes_gcm,58158345,15,2026-12-02,base_aes,handshake minus transport idle; AES dup-decrypts make it noisy
 handshake_total,aes_gcm,63315169,30,2026-12-02,base_aes,includes wall-clock-timer idle -> informational
@@ -26,7 +26,17 @@ resumed_compute,resume_hrr,4525832,10,2026-12-02,n1_dhe,psk_dhe_ke with the stoc
 resumed_compute,resume_psk_ke,2633121,10,2026-12-02,n1_pskke_nohrr,XDEFS=-DRESUME_PSK_KE: no ML-KEM, no forward secrecy
 handshake_compute,server_auth,12913882,10,2026-12-02,rx2_pace5ms,MUTUAL_AUTH=0 on the stock 2-slot SoC + 5 ms sim pacing
 resumed_compute,server_auth,3880163,10,2026-12-02,rx2_pace5ms,MUTUAL_AUTH=0 on the stock 2-slot SoC + 5 ms sim pacing
-handshake_compute,prod,34398011,10,2026-12-02,prod_mutual_b,PS mutual auth on stock 2-slot SoC; WORST of 3 (typical 19.58M); ML-DSA sign rejection tail (19.5M sign)
+handshake_compute,prod,34398011,10,2026-12-02,prod_mutual_b,PS mutual auth on stock 2-slot SoC; worst seen (N11 30-run: median 19.29M p95 24.89M max 34.10M)
 handshake_total,prod,34398011,10,2026-12-02,prod_mutual_b,idle 0; blog full (server-auth) = 21008301
-resumed_compute,prod,3842483,10,2026-12-02,prod_mutual,mutual session resumed (no re-sign); worst of 3
-resumed_total,prod,3842483,10,2026-12-02,prod_mutual,blog resumed = 6989774
+resumed_compute,prod,3977109,10,2026-12-03,n11_rep30_cache,mutual session resumed (no re-sign); worst of 30; +0.09M with N11 sign key
+resumed_total,prod,3977109,10,2026-12-03,n11_rep30_cache,blog resumed = 6989774
+handshake_compute,l3,38508664,75,2026-12-03,n12_768_65,N12 (768;65) mutual; 1 run (sign 16.8M); tol covers the ML-DSA sign tail (N11); idle 0
+resumed_compute,l3,6799593,10,2026-12-03,n12_768_65,N12 (768;65); resumed CH needs the HRR round trip (ticket + share > 1 datagram)
+handshake_compute,l5,56399205,75,2026-12-03,n12_1024_87,N12 (1024;87) mutual; 1 run (sign 21.1M); blog server-auth 40017198
+resumed_compute,l5,8753297,10,2026-12-03,n12_1024_87,N12 (1024;87); blog resumed 8147943
+handshake_compute,l5_server_auth,31957064,10,2026-12-03,n12_1024_87_sa,N12 (1024;87) MUTUAL_AUTH=0 + DTLS_MUTUAL=0 (no client sign); blog 40017198
+resumed_compute,l5_server_auth,8756196,10,2026-12-03,n12_1024_87_sa,N12 (1024;87) server-auth; blog 8147943
+handshake_compute,x1024_44,25196279,75,2026-12-03,n12_1024_44,N12 cross pair (1024;44) mutual; 1 run (sign 6.4M); blog 23617691
+resumed_compute,x1024_44,8759451,10,2026-12-03,n12_1024_44,N12 cross pair (1024;44); blog 8049218
+handshake_compute,x512_87,43749006,75,2026-12-03,n12_512_87,N12 cross pair (512;87) mutual; 1 run (sign 13.2M); blog 39449096
+resumed_compute,x512_87,3847793,10,2026-12-03,n12_512_87,N12 cross pair (512;87); blog 8137365

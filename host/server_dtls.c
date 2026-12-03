@@ -120,13 +120,16 @@ int main(int argc, char **argv)
     printf("(flight pacing: %ld us between datagrams)\n", g_pace_us);
 
     /* DTLS_CERT_DIR selects the server identity, e.g. certs/mldsa65 or certs/mldsa87
-     * (scripts/gen_certs.sh); default certs/ = ML-DSA-44. */
-    char cert_file[256] = CERT_FILE, key_file[256] = KEY_FILE;
+     * (scripts/gen_certs.sh); default certs/ = ML-DSA-44. The client trust anchor
+     * comes from the same directory, so both identities are at one level. */
+    char cert_file[256] = CERT_FILE, key_file[256] = KEY_FILE, ca_file[256] = CLIENT_CA_FILE;
     const char *cert_dir = getenv("DTLS_CERT_DIR");
     if (cert_dir) {
         snprintf(cert_file, sizeof(cert_file), "%s/server-cert.pem", cert_dir);
         snprintf(key_file, sizeof(key_file), "%s/server-key.pem", cert_dir);
+        snprintf(ca_file, sizeof(ca_file), "%s/client-cert.pem", cert_dir);
     }
+    const char *dsa = !cert_dir ? "44" : strstr(cert_dir, "87") ? "87" : strstr(cert_dir, "65") ? "65" : "44";
     printf("(server identity: %s)\n", cert_file);
     if (wolfSSL_CTX_use_certificate_file(ctx, cert_file, WOLFSSL_FILETYPE_PEM)
             != WOLFSSL_SUCCESS) {
@@ -138,20 +141,20 @@ int main(int argc, char **argv)
     }
 
     /* Mutual auth (opt-in, DTLS_MUTUAL=1; pair with firmware MUTUAL_AUTH=1): trust
-     * the client's self-signed ML-DSA-44 cert and REQUIRE the client to present a
+     * the client's self-signed ML-DSA cert and REQUIRE the client to present a
      * cert (send a CertificateRequest, fail if none arrives). Default = server-auth
      * only, the production configuration. */
     const char *mutual_env = getenv("DTLS_MUTUAL");
     int mutual = (mutual_env && atoi(mutual_env) != 0);
     if (mutual) {
-        if (wolfSSL_CTX_load_verify_locations(ctx, CLIENT_CA_FILE, NULL)
+        if (wolfSSL_CTX_load_verify_locations(ctx, ca_file, NULL)
                 != WOLFSSL_SUCCESS) {
-            fprintf(stderr, "load client CA %s failed\n", CLIENT_CA_FILE); return 1;
+            fprintf(stderr, "load client CA %s failed\n", ca_file); return 1;
         }
         wolfSSL_CTX_set_verify(ctx,
             WOLFSSL_VERIFY_PEER | WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
-        printf("(mutual auth: requiring client ML-DSA-44 cert, trust anchor %s)\n",
-               CLIENT_CA_FILE);
+        printf("(mutual auth: requiring client ML-DSA cert, trust anchor %s)\n",
+               ca_file);
     } else {
         wolfSSL_CTX_set_verify(ctx, WOLFSSL_VERIFY_NONE, NULL);
         printf("(server-auth only; set DTLS_MUTUAL=1 for mutual auth)\n");
@@ -181,6 +184,10 @@ int main(int argc, char **argv)
             fprintf(stderr, "dtls_set_timeout_init(%d) failed (max is 64 s)\n", rto_init);
         if (no_hrr_on_resume)
             wolfSSL_dtls13_no_hrr_on_resume(ssl, 1);
+        /* N12: with the cookie added, the second ClientHello of ML-KEM-768/1024 needs
+         * two datagrams. Accept a fragmented ClientHello once it carries a valid cookie
+         * (WOLFSSL_DTLS_CH_FRAG); the first one must still fit one datagram. */
+        wolfSSL_dtls13_allow_ch_frag(ssl, 1);
 
         if (wolfSSL_accept(ssl) != WOLFSSL_SUCCESS) {
             int err = wolfSSL_get_error(ssl, 0);
@@ -197,9 +204,9 @@ int main(int argc, char **argv)
             /* Mutual auth confirmation: the CTX is configured with
              * WOLFSSL_VERIFY_PEER | WOLFSSL_VERIFY_FAIL_IF_NO_PEER_CERT, so
              * wolfSSL_accept() can only succeed if the client presented a cert
-             * that verified against CLIENT_CA_FILE. Reaching here is the proof. */
+             * that verified against ca_file. Reaching here is the proof. */
             if (mutual)
-                printf("  client auth: verified ML-DSA-44 client cert (mutual auth)\n");
+                printf("  client auth: verified ML-DSA-%s client cert (mutual auth)\n", dsa);
 
             char buf[256];
             int n = wolfSSL_read(ssl, buf, sizeof(buf) - 1);

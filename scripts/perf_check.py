@@ -10,7 +10,8 @@ Usage: perf_check.py <config> <sim.log>...      (budget: evidence/perf_budget.cs
   handshake runs give "handshake cycles: N (rx-isr X, transport-idle Y)" and, when
   RESUME=1, "resumed cycles: ..." (-> resumed_total / resumed_compute);
   KAT=1 runs give "[kat] name,ret,cycles" (any ret != 0 fails); any datagram
-  dropped by the RX ring or the MAC fails ("rx datagrams: N seen, R ring drops, M MAC drops").
+  dropped by the RX ring or the MAC fails ("rx datagrams: N seen, R ring drops, M MAC drops"),
+  and so does any negotiated key-exchange group that is not ML-KEM ("group   : X").
 Improvements beyond tol are reported so the budget can be tightened by hand.
 """
 import csv, os, re, sys
@@ -26,19 +27,22 @@ def measure(text):
     for seen, ring, mac in re.findall(r"rx datagrams: (\d+) seen, (\d+) ring drops, (\d+) MAC drops", text):
         if ring != "0" or mac != "0":
             errs.append(f"RX drops: {ring} ring, {mac} MAC (of {seen} seen)")
+    for g in re.findall(r"^\s*group\s*: (\S+)$", text, re.M):      # PQ key exchange only
+        if not g.startswith("ML_KEM"):
+            errs.append(f"key exchange group {g} is not ML-KEM")
     for name, ret in re.findall(r"^\[kat\] (\w+),(-?\d+),\d+$", text, re.M):
         if ret != "0":
             errs.append(f"KAT {name} failed (ret {ret})")
     for tag, label in (("hs", "handshake"), ("rs", "resumed")):     # full, then resumed
-        h = re.search(label + r" cycles: (\d+) \(rx-isr \d+, transport-idle (\d+)\)", text)
-        if not h:
-            continue
-        tot, idle = int(h.group(1)), int(h.group(2))
-        m[label + "_total"], m[label + "_compute"] = tot, tot - idle
+        # HS_REPEAT logs hold several handshakes: worst one counts, every one is cross-checked
+        for tot, idle in re.findall(label + r" cycles: (\d+) \(rx-isr \d+, transport-idle (\d+)\)", text):
+            tot, idle = int(tot), int(idle)
+            m[label + "_total"] = max(m.get(label + "_total", 0), tot)
+            m[label + "_compute"] = max(m.get(label + "_compute", 0), tot - idle)
         s = re.findall(tag + r"_(?:start|end) @(\d+) \[simclk ps=(\d+)\]", text)
-        if len(s) == 2:
-            fw = int(s[1][0]) - int(s[0][0])
-            sim = (int(s[1][1]) - int(s[0][1])) // SIM_PS_PER_CYCLE
+        for a, b in zip(s[0::2], s[1::2]):
+            fw = int(b[0]) - int(a[0])
+            sim = (int(b[1]) - int(a[1])) // SIM_PS_PER_CYCLE
             if abs(fw - sim) > sim * 0.001:
                 errs.append(f"clock cross-check ({label}): firmware {fw} vs simulator {sim} cycles")
     return m, errs
@@ -81,10 +85,15 @@ def selftest():
     assert f == [] and m["resumed_compute"] == 480 and m["handshake_compute"] == 900, (f, m)
     _, f, _ = check("prod", [ok_log + rs.replace("ps=2500000000", "ps=2600000000")], rows)
     assert any("clock cross-check (resumed)" in x for x in f), f
+    _, f, m = check("prod", [ok_log + ok_log.replace("@1100", "@1170").replace("ps=1100000000", "ps=1170000000")
+                             .replace("1000 (rx-isr", "1070 (rx-isr")], rows)
+    assert f == [] and m["handshake_compute"] == 970, (f, m)    # HS_REPEAT: worst of one log
     _, f, m = check("prod", [ok_log, ok_log.replace("1000 (rx-isr", "1050 (rx-isr")], rows)
     assert m["handshake_compute"] == 950, m                     # worst of several runs
     _, f, _ = check("prod", [ok_log + "  rx datagrams: 10 seen, 0 ring drops, 3 MAC drops\n"], rows)
     assert f == ["RX drops: 0 ring, 3 MAC (of 10 seen)"], f      # I3 oracle
+    _, f, _ = check("prod", [ok_log + "  group   : ML_KEM_512\n  group   : SECP256R1\n"], rows)
+    assert f == ["key exchange group SECP256R1 is not ML-KEM"], f  # N12 downgrade oracle
     _, f, _ = check("other", [ok_log.replace("1010", "9999")], rows)
     assert f == [], f                                           # other config's rows ignored
     print("selftest ok")

@@ -1,6 +1,7 @@
 /*
  * dtls_io.c - wolfSSL <-> liteeth UDP transport glue. See dtls_io.h.
  */
+#include <sys/time.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>              /* ssize_t, used by wolfio.h's DTLS typedefs */
@@ -246,13 +247,34 @@ uint32_t dtls_uptime_millis(void)
  * Seconds: DTLS retransmit timers and session/ticket lifetime. */
 word32 LowResTimer(void)
 {
+#ifdef DEBUG_UPTIME_OFFSET_S    /* test knob: start at e.g. 290 s; resumption must still work past 300 s */
+    return (word32)dtls_uptime_seconds() + DEBUG_UPTIME_OFFSET_S;
+#else
     return (word32)dtls_uptime_seconds();
+#endif
 }
 
-/* Milliseconds: TLS 1.3 ticket age (obfuscated_ticket_age). */
+/* picolibc time() calls this. No RTC, so time since boot. Only asn.c uses time(), for
+ * cert dates, which NO_ASN_TIME_CHECK never checks. */
+int gettimeofday(struct timeval *tv, void *tz)
+{
+    uint64_t us = dtls_timer_ticks() / (uint64_t)(CONFIG_CLOCK_FREQUENCY / 1000000u);
+    (void)tz;
+    tv->tv_sec  = (time_t)(us / 1000000u);
+    tv->tv_usec = (suseconds_t)(us % 1000000u);
+    return 0;
+}
+
+/* Milliseconds: TLS 1.3 ticket age (obfuscated_ticket_age), its only client use.
+ * Counted at the 100 MHz target clock, the device time all reports use (exact on a
+ * 100 MHz part). The sim's 1 MHz label runs ~1.7x faster than wall time, so ages at
+ * the label came out >1 s above the server's wall-clock age and wolfSSL refused the
+ * ticket (it allows -1 s / +11 s; N12, ML-KEM-768 resumption). At 100 MHz the client
+ * age is below the server's, inside the +11 s side. */
+#define TICKET_CLOCK_HZ 100000000ull
 sword64 TimeNowInMilliseconds(void)
 {
-    return (sword64)(dtls_timer_ticks() / (uint64_t)(CONFIG_CLOCK_FREQUENCY / 1000u));
+    return (sword64)(dtls_timer_ticks() / (TICKET_CLOCK_HZ / 1000u));
 }
 
 /* ------------------------------------------------------------------- setup */

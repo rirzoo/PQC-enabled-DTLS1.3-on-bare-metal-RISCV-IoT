@@ -25,7 +25,7 @@
 #include "wolfcrypt/test/test.h"
 #endif
 #ifdef DTLS_MUTUAL_AUTH
-#include "client_certs.h"
+#include CLIENT_CERTS_HEADER
 #endif
 
 int cycle_bench(void);
@@ -136,20 +136,37 @@ int cycle_bench(void)
     {   /* Mutual-auth cost: client signs CertificateVerify (rejection sampling ->
          * variable time, so several samples). Then raw verify of the same sig. */
         static dilithium_key dk;
-        static byte sig[2420];
+        static byte sig[4627];                   /* ML-DSA-87 signature size */
         word32 idx = 0, sigLen;
         int res = 0;
         wc_dilithium_init(&dk);
-        wc_dilithium_set_level(&dk, WC_ML_DSA_44);
+        wc_dilithium_set_level(&dk, DTLS_DSA == 87 ? WC_ML_DSA_87 :
+                                    DTLS_DSA == 65 ? WC_ML_DSA_65 : WC_ML_DSA_44);
         START();
         ret = wc_Dilithium_PrivateKeyDecode(client_key_der, &idx, &dk, client_key_der_len);
         STOP("mldsa44_privkey_decode");
         if (ret) printf("[bench] key decode ret=%d\n", ret);
-        for (i = 0; i < 5; i++) {
+#ifndef SIGN_SAMPLES
+#define SIGN_SAMPLES 5
+#endif
+#ifdef DILITHIUM_COUNT_ATTEMPTS
+        extern word32 wc_dilithium_sign_attempts;
+#endif
+        for (i = 0; i < SIGN_SAMPLES; i++) {
             sigLen = sizeof(sig);
             buf[0] = (byte)i;                    /* different msg -> different #rejections */
+            buf[1] = (byte)(i >> 8);
+#ifdef DILITHIUM_COUNT_ATTEMPTS
+            word32 a0 = wc_dilithium_sign_attempts;
+#endif
             START(); ret = wc_dilithium_sign_msg(buf, 130, sig, &sigLen, &dk, &rng);
-            STOP("mldsa44_sign");
+            unsigned long c = (unsigned long)(dtls_cycles() - t0);
+            if (DTLS_DSA == 44) printf("[bench] mldsa44_sign,%lu\n", c);
+#ifdef DILITHIUM_COUNT_ATTEMPTS
+            /* "[sign] ML-DSA level,sample,cycles,attempts" (N11 distribution) */
+            printf("[sign] %d,%d,%lu,%lu\n", DTLS_DSA, i, c,
+                   (unsigned long)(wc_dilithium_sign_attempts - a0));
+#endif
             if (ret) printf("[bench] sign ret=%d\n", ret);
         }
         START(); ret = wc_dilithium_verify_msg(sig, sigLen, buf, 130, &res, &dk);
