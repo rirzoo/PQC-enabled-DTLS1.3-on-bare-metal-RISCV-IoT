@@ -56,7 +56,15 @@ endif
 #   OPT=-O2        override the LiteX default -Os
 #   XDEFS="-D..."  extra wolfSSL macros for A/B experiments
 MUTUAL_AUTH ?= 1
+#   SIGN_CACHE=1   (default, with MUTUAL_AUTH) decode the client ML-DSA key once at boot,
+#                  which caches matrix A + NTT-form private vectors (≈ 32 KB at ML-DSA-44,
+#                  kept for the device's life), and sign CertificateVerify through a crypto
+#                  callback: -2.6 M cycles per sign. 0 = wolfSSL decodes the key per handshake.
+SIGN_CACHE ?= 1
 ifeq ($(MUTUAL_AUTH),1)
+ifeq ($(SIGN_CACHE),1)
+CFLAGS += -DDTLS_SIGN_CACHE
+endif
 CFLAGS += -DDTLS_MUTUAL_AUTH
 endif
 PROFILE ?= 0
@@ -75,6 +83,9 @@ endif
 #   XDEFS=-DRESUME_PSK_KE  resume with psk_ke (no ML-KEM, no forward secrecy)
 RESUME ?= 1
 CFLAGS += -DDTLS_RESUME=$(RESUME)
+#   HS_REPEAT=N    run the full (+ resumed) handshake N times in one boot (sign-time stats)
+HS_REPEAT ?= 1
+CFLAGS += -DHS_REPEAT=$(HS_REPEAT)
 # Security level (production: KEM=512 DSA=44, as the reference blog's best case).
 #   KEM=512|768|1024  ML-KEM key-share group the client offers
 #   DSA=44|65|87      ML-DSA server identity the client trusts (boot/certs[_mldsaNN].h) and

@@ -34,15 +34,15 @@ def measure(text):
         if ret != "0":
             errs.append(f"KAT {name} failed (ret {ret})")
     for tag, label in (("hs", "handshake"), ("rs", "resumed")):     # full, then resumed
-        h = re.search(label + r" cycles: (\d+) \(rx-isr \d+, transport-idle (\d+)\)", text)
-        if not h:
-            continue
-        tot, idle = int(h.group(1)), int(h.group(2))
-        m[label + "_total"], m[label + "_compute"] = tot, tot - idle
+        # HS_REPEAT logs hold several handshakes: worst one counts, every one is cross-checked
+        for tot, idle in re.findall(label + r" cycles: (\d+) \(rx-isr \d+, transport-idle (\d+)\)", text):
+            tot, idle = int(tot), int(idle)
+            m[label + "_total"] = max(m.get(label + "_total", 0), tot)
+            m[label + "_compute"] = max(m.get(label + "_compute", 0), tot - idle)
         s = re.findall(tag + r"_(?:start|end) @(\d+) \[simclk ps=(\d+)\]", text)
-        if len(s) == 2:
-            fw = int(s[1][0]) - int(s[0][0])
-            sim = (int(s[1][1]) - int(s[0][1])) // SIM_PS_PER_CYCLE
+        for a, b in zip(s[0::2], s[1::2]):
+            fw = int(b[0]) - int(a[0])
+            sim = (int(b[1]) - int(a[1])) // SIM_PS_PER_CYCLE
             if abs(fw - sim) > sim * 0.001:
                 errs.append(f"clock cross-check ({label}): firmware {fw} vs simulator {sim} cycles")
     return m, errs
@@ -85,6 +85,9 @@ def selftest():
     assert f == [] and m["resumed_compute"] == 480 and m["handshake_compute"] == 900, (f, m)
     _, f, _ = check("prod", [ok_log + rs.replace("ps=2500000000", "ps=2600000000")], rows)
     assert any("clock cross-check (resumed)" in x for x in f), f
+    _, f, m = check("prod", [ok_log + ok_log.replace("@1100", "@1170").replace("ps=1100000000", "ps=1170000000")
+                             .replace("1000 (rx-isr", "1070 (rx-isr")], rows)
+    assert f == [] and m["handshake_compute"] == 970, (f, m)    # HS_REPEAT: worst of one log
     _, f, m = check("prod", [ok_log, ok_log.replace("1000 (rx-isr", "1050 (rx-isr")], rows)
     assert m["handshake_compute"] == 950, m                     # worst of several runs
     _, f, _ = check("prod", [ok_log + "  rx datagrams: 10 seen, 0 ring drops, 3 MAC drops\n"], rows)

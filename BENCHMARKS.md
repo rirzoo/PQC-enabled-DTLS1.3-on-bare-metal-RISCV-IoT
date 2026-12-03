@@ -146,13 +146,15 @@ runs on the stock LiteX SoC (2 MAC RX slots) with the client presenting an ML-DS
 
 | Configuration (ML-KEM-512, ML-DSA-44, ChaCha20-Poly1305) | Full handshake | Resumed | `.text` |
 |---|---:|---:|---:|
-| **Mutual auth, 2 RX slots (production)** | **19,579,990** typical (196 ms); 34,398,011 worst of 3 ² | **3,842,483** (38 ms) | 390,984 |
+| **Mutual auth, 2 RX slots (production, boot-time sign key, N11)** | **19.29 M** median of 30 (193 ms); p95 24.89 M, max 34.10 M ² | **3.95 M** median (40 ms) | 404,970 ³ |
+| Mutual auth, 2 RX slots, before N11 | 19,579,990 typical (196 ms); 34,398,011 worst of 3 | 3,842,483 (38 ms) | 390,984 |
 | Server-auth, 2 RX slots | 12,913,882 (129 ms) | 3,880,163 (39 ms) | 374,952 |
 | Server-auth, 8 RX slots (sensitivity: +12 KB MAC SRAM) | 12,836,412 (128 ms) | 3,881,981 (39 ms) | 374,952 |
 | *Blog Table 1 (512, 44), server-auth only* | *21,008,301* | *6,989,774* | |
 
 ² ML-DSA signing uses rejection sampling: in that run the client's CertificateVerify signature
-took 19.5 M cycles (≈ 14 attempts) instead of ≈ 5 M. Roadmap N11.
+took 19.5 M cycles (≈ 14 attempts) instead of ≈ 5 M. See § ML-DSA sign tail (N11).
+³ `.text` estimated as 390,984 + 14,028 (the N11 `size` delta).
 
 Simulation transport: on 2 slots the server spaces its datagrams 5 ms apart
 (`DTLS_PACE_US=5000`, default in `scripts/sim_run.sh`). At the sim's ≈ 50× slowdown that is
@@ -255,6 +257,61 @@ Three problems found and fixed on the way (evidence kept):
 ² tshark's whole-file reassembly merges ClientHello fragments across the two connections (same
 5-tuple, both `message_seq` 1) and reports 2 errors on fragmented runs; split at the resumed
 ClientHello, each session is clean.
+
+---
+
+## § ML-DSA sign tail and boot-time sign key (N11, 2026-12-03)
+
+Production (512, 44), mutual auth, 2 RX slots. `HS_REPEAT=30` runs 30 full + 30 resumed handshakes
+in one boot; `DILITHIUM_COUNT_ATTEMPTS` logs the signing attempts per handshake. The sign time is
+the longest client TX→TX gap with no RX between (last Certificate fragment → CertificateVerify).
+
+`SIGN_CACHE=1` (now default with `MUTUAL_AUTH=1`): the client's ML-DSA key is decoded once at boot
+into a persistent `dilithium_key` with `WC_DILITHIUM_CACHE_PRIV_VECTORS` (matrix A and the NTT-form
+s1/s2/t0 precomputed), and wolfSSL signs through a crypto callback (`WOLF_CRYPTO_CB`,
+`wolfSSL_CTX_use_PrivateKey_Id`). Without it wolfSSL decodes the key and re-expands A on every sign.
+
+| 30 full handshakes each | `SIGN_CACHE=0` | **`SIGN_CACHE=1` (production)** |
+|---|---:|---:|
+| Full handshake median | 22.82 M (228 ms) | **19.29 M (193 ms)** |
+| Full handshake p95 / max | 32.12 M / 32.82 M | 24.89 M / 34.10 M |
+| Sign median / p95 / max | 7.86 M / 17.16 M / 17.88 M | 4.29 M / 9.89 M / 19.10 M |
+| Sign attempts mean / max | 4.13 / 11 | 3.23 / 15 |
+| Sign fit (least squares) | 3.95 M + 1.295 M × attempts | **1.31 M + 1.186 M × attempts** |
+| Expected sign at 4.25 attempts (FIPS 204 mean, ML-DSA-44) | 9.45 M (94 ms) | **6.35 M (64 ms)** |
+| Handshake without the sign (median) | 14.97 M | 15.00 M |
+| Resumed median | 3.86 M | 3.95 M |
+| Boot-time key precompute (once) | — | 2.77 M (28 ms) |
+| `size` text / bss | 393,408 / 16,833,464 | +14,028 B / +8,144 B |
+| Heap high-water (single prod run) | 100,300 B | 97,916 B (−2,384 B) |
+
+The cache saves ≈ 3.1 M per full handshake at the expected attempt count (−2.64 M fixed, −0.11 M
+per attempt); the medians differ by more (3.5 M) because the uncached run drew more attempts. The
+rest of the handshake is unchanged, and RAM grows by ≈ 5.7 KB net: the 8 KB key object is static,
+while the A/s1/s2/t0 buffers it holds were already allocated as scratch on every sign, so peak heap
+drops. The +14 KB code is mostly wolfSSL's crypto-callback dispatch. Resumed is +0.09 M (+2 %) with
+the cache and `mldsa44_cert_verify` +0.5 % (bench), consistent with that dispatch and 4 KiB I$
+placement; not investigated further. The tail is still the attempt count (geometric, 15 attempts
+= 19.1 M): only a cheaper attempt (Keccak, N4/H1) shrinks it. Bench, 100 samples in isolation:
+3.15 M + 1.278 M/attempt uncached, 0.59 M + 1.231 M/attempt cached (`n11_sign44*`).
+
+`WC_DILITHIUM_CACHE_PRIV_VECTORS` implies `CACHE_MATRIX_A`, which made wolfCrypt expand A on every
+*public*-key import too (+4.7 M per handshake: two verifies). The vendored `dilithium.c` skips that
+under `WOLFSSL_DILITHIUM_VERIFY_SMALL_MEM`, whose verify never reads the cached A.
+
+Transport: 3 of 60 full handshakes in the two runs lost 1–6 datagrams at the 2-slot MAC and
+recovered by DTLS retransmission (+0.1–0.2 M idle). Single runs have never shown this; it is the
+host's wall-clock pacing jittering against the sim, and `perf_check` flags those logs (as it should).
+
+Found by these runs: resumption failed for good once the device had been up 300 s (the server's
+ticket lifetime). `NO_TIME_H` in `user_settings.h` makes `asn.h` define `NO_ASN_TIME` after
+`settings.h` has kept the session cache, so `SetupSession` never stamped `bornOn` and every ticket
+looked issued at boot. Fixed by dropping `NO_TIME_H` (a `gettimeofday` from timer0 serves
+picolibc's `time()`); `XDEFS=-DDEBUG_UPTIME_OFFSET_S=290` starts the clock at 290 s as a regression
+check. Earlier single-run evidence finished well inside 300 s and is unaffected.
+
+Evidence: `n11_rep30_cache_*`, `n11_rep30_nocache_*`, `n11_prod_*`, `n11_prod_nocache_*`,
+`kat_n11_*` (11/11 KATs pass), `n11_dbg_t290_*` (failure), `n11_fix_t290_*` (fixed).
 
 ---
 

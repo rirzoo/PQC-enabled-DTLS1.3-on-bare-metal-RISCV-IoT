@@ -1,6 +1,7 @@
 /*
  * dtls_io.c - wolfSSL <-> liteeth UDP transport glue. See dtls_io.h.
  */
+#include <sys/time.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>              /* ssize_t, used by wolfio.h's DTLS typedefs */
@@ -246,7 +247,22 @@ uint32_t dtls_uptime_millis(void)
  * Seconds: DTLS retransmit timers and session/ticket lifetime. */
 word32 LowResTimer(void)
 {
+#ifdef DEBUG_UPTIME_OFFSET_S    /* test knob: start at e.g. 290 s; resumption must still work past 300 s */
+    return (word32)dtls_uptime_seconds() + DEBUG_UPTIME_OFFSET_S;
+#else
     return (word32)dtls_uptime_seconds();
+#endif
+}
+
+/* picolibc time() calls this. No RTC, so time since boot. Only asn.c uses time(), for
+ * cert dates, which NO_ASN_TIME_CHECK never checks. */
+int gettimeofday(struct timeval *tv, void *tz)
+{
+    uint64_t us = dtls_timer_ticks() / (uint64_t)(CONFIG_CLOCK_FREQUENCY / 1000000u);
+    (void)tz;
+    tv->tv_sec  = (time_t)(us / 1000000u);
+    tv->tv_usec = (suseconds_t)(us % 1000000u);
+    return 0;
 }
 
 /* Milliseconds: TLS 1.3 ticket age (obfuscated_ticket_age), its only client use.

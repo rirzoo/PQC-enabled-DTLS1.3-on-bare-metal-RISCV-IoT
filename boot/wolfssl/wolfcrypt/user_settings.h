@@ -10,7 +10,9 @@
 
 #define WOLFSSL_SP_MATH // maths backend for crypto
 
-#define NO_TIME_H
+// No NO_TIME_H: asn.h turns it into NO_ASN_TIME *after* settings.h has kept the session
+// cache, so SetupSession never stamped bornOn and every ticket "expired" at boot +
+// lifetime (300 s): resumption failed for good 5 min after boot (N11 HS_REPEAT runs).
 #define WOLFSSL_NO_CLOCK
 // No RTC on the device. NO_ASN_TIME would also force NO_SESSION_CACHE (settings.h:
 // "client session cache requires time"), which compiles out wolfSSL_get1_session /
@@ -100,6 +102,13 @@
 #define WOLFSSL_NO_CLIENT_AUTH             // signs -> drop ML-DSA keygen/sign + client-cert code.
 #endif                                     // Production is MUTUAL_AUTH=1 (problem statement).
 #define WOLFSSL_DILITHIUM_VERIFY_SMALL_MEM // verify uses less memory (WOLFSSL_SMALL_STACK on)
+#if defined(DTLS_MUTUAL_AUTH) && defined(DTLS_SIGN_CACHE)
+/* N11: boot/main.c decodes the client key once into a long-lived key object; with these
+ * caches the decode expands matrix A and NTTs s1/s2/t0 up front (2.7 M cycles at boot) and
+ * every sign skips that work. wolfSSL reaches the key by ID through a crypto callback. */
+#define WOLF_CRYPTO_CB                     // also enables WOLF_PRIVATE_KEY_ID (settings.h)
+#define WC_DILITHIUM_CACHE_PRIV_VECTORS    // implies WC_DILITHIUM_CACHE_MATRIX_A
+#endif
 
 // ECC P-256 stays compiled in only because wolfSSL 5.8.4 will not build TLS 1.3 without
 // ECC/EdDSA (ssl.c "No cipher suites" #error; WOLFSSL::pkCurveOID is ECC-gated but the

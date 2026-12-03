@@ -8105,6 +8105,11 @@ static void dilithium_make_priv_vecs(dilithium_key* key, sword32* s1,
  * @return  MEMORY_E when memory allocation fails.
  * @return  Other negative when an error occurs.
  */
+#ifdef DILITHIUM_COUNT_ATTEMPTS
+/* PQC-DTLS N11 (bench only): rejection-sampling attempts across all signs. */
+word32 wc_dilithium_sign_attempts = 0;
+#endif
+
 static int dilithium_sign_with_seed_mu(dilithium_key* key,
     const byte* seedMu, byte* sig, word32 *sigLen)
 {
@@ -8247,6 +8252,9 @@ static int dilithium_sign_with_seed_mu(dilithium_key* key,
             sword32* cs2 = ct0;
             byte* commit = sig;
 
+        #ifdef DILITHIUM_COUNT_ATTEMPTS
+            wc_dilithium_sign_attempts++;
+        #endif
             /* Step 12: Compute vector y from private random seed and kappa. */
             dilithium_vec_expand_mask(&key->shake, priv_rand_seed, kappa,
                 params->gamma1_bits, y, params->l);
@@ -11418,7 +11426,11 @@ int wc_dilithium_import_public(const byte* in, word32 inLen, dilithium_key* key)
         /* Compute t1 from public key data. */
         dilithium_make_pub_vec(key, key->t1);
 #endif
-#ifdef WC_DILITHIUM_CACHE_MATRIX_A
+/* PQC-DTLS N11: the small-memory verify never reads key->a, so with
+ * WOLFSSL_DILITHIUM_VERIFY_SMALL_MEM don't allocate (aSz) or expand (≈ 2.3 M cycles
+ * at ML-DSA-44) matrix A for every imported peer public key. The private-key import
+ * still allocates and caches A for signing. */
+#if defined(WC_DILITHIUM_CACHE_MATRIX_A) && !defined(WOLFSSL_DILITHIUM_VERIFY_SMALL_MEM)
     #ifndef WC_DILITHIUM_FIXED_ARRAY
         /* Allocate matrix a if required. */
         if (key->a == NULL) {
