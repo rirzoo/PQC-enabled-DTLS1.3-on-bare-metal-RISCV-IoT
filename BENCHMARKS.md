@@ -315,6 +315,83 @@ Evidence: `n11_rep30_cache_*`, `n11_rep30_nocache_*`, `n11_prod_*`, `n11_prod_no
 
 ---
 
+## § Certificate chain cost and raw public keys (N3, 2026-12-03)
+
+Production pins each peer's self-signed ML-DSA cert. A real deployment issues certs from a CA, so
+N3 measures that, and RFC 7250 raw public keys as the constrained-device alternative. Mutual auth,
+2 RX slots, boot-time sign key, ML-KEM level matched to ML-DSA level. All three ends are ML-DSA at
+the same level (root, intermediate, leaf).
+
+- **Self-signed (production):** each side presents one self-signed cert, the peer pins it.
+- **PKI (`make PKI=1`):** root CA → intermediate CA → leaf, both sides. Each side sends leaf +
+  intermediate and trusts only the root (`boot/certs_pkiNN.h`, `host/certs/pkiNN/`). The
+  intermediate carries basicConstraints CA and keyUsage keyCertSign/cRLSign.
+- **RPK (`make RPK=1`):** each side sends its SubjectPublicKeyInfo (1,334 B at ML-DSA-44) instead
+  of a cert, negotiated with the client/server_certificate_type extensions. wolfSSL does not
+  authenticate a raw key (it leaves that to DANE), so both ends pin the peer's key in a verify
+  callback (`WOLFSSL_ALWAYS_VERIFY_CB`, `memcmp` of `store->certs[0]`).
+
+The sign attempt count varies per handshake, so each level is fitted jointly
+(`hs = rest[config] + k × attempts`, `DILITHIUM_COUNT_ATTEMPTS`); "rest" includes the fixed part
+of the sign. Expected = rest + k × the FIPS 204 mean attempts (4.25 / 5.1 / 3.85).
+
+| Full handshake | Self-signed | PKI chain | RPK |
+|---|---:|---:|---:|
+| **(512, 44)** rest / expected | 16.32 M / 21.35 M (214 ms) | 23.15 M / 28.18 M (282 ms) | 10.06 M / **15.09 M (151 ms)** |
+| (512, 44) vs self-signed | — | **+6.83 M** | **−6.26 M** |
+| (768, 65) rest / expected | 23.86 M / 31.84 M | 34.18 M / 42.16 M | 14.72 M / 22.70 M |
+| (768, 65) vs self-signed | — | +10.32 M | −9.14 M |
+| (1024, 87) rest / expected | 38.00 M / 47.71 M | 55.14 M / 64.85 M | 23.75 M / 33.46 M |
+| (1024, 87) vs self-signed | — | +17.14 M | −14.25 M |
+| Client RX datagrams, full (44 / 65 / 87) | 12 / 15 / 18 | 15 / 19 / 23 | 10 / 12 / 14 |
+| Bytes per session down / up, (512, 44) ¹ | 9,628 / 9,969 | 13,674 / 14,087 | 6,758 / 7,268 |
+| Resumed median (44 / 65 / 87) | 3.95 / 6.85 / 8.84 M | 3.97 / 6.89 / 8.86 M | 3.85 / 6.80 / 8.75 M |
+| Heap high-water (44 / 65 / 87) | 97,916 / 127,444 / 176,972 | 105,276 / 144,364 / 196,604 | 88,252 / 119,068 / 164,932 |
+| `size` text / data, (512, 44) | 407,436 / 10,720 | +112 / +4,048 | +2,700 / −5,320 |
+
+¹ Full + resumed handshake and the two application records, from the pcap. Fit residuals ≤ 0.28 M
+(44), 0.37 M (65), 0.71 M (87). Samples: self-signed 30 / 5 / 5, PKI 10 / 5 / 5, RPK 10 / 5 / 5.
+
+**Where the chain's +6.83 M goes (512, 44).** One more ML-DSA verify (the intermediate's
+signature on the leaf, ≈ 3.7 M) plus ≈ 4 KB more each way (the server's intermediate in, the
+client's out). The PC profiles (`n3_prof_base44`, `n3_prof_pki44`, one handshake each) put the
+per-byte part in SHA-256 transcript hashing (+0.9 M), memcpy/memset/ForceZero (+1.5 M),
+ChaCha20-Poly1305 (+0.4 M) and malloc/ASN.1/byte-reverse (+0.4 M). A deeper chain costs one
+verify and one cert of bytes per extra CA. Resumption sends no certificates and is unchanged.
+
+**RPK saves more than one verify (−6.26 M).** The pinned self-signed cert's own signature is still
+verified in production (≈ 3.7 M); RPK drops it and ≈ 2.6 KB per side (4.0 KB cert → 1.3 KB SPKI).
+Security is the same as pinning a self-signed cert: the CertificateVerify still proves possession
+of the pinned key. What both lose against PKI is issuance: a new device key means updating every
+pin.
+
+**Level 5 with a chain overflows the 16-slot RX ring.** At (1024, 87) the server's flight is ≈ 23
+datagrams (two 7.5 KB certs); with the default `DTLS_RX_SLOTS=16` every full handshake lost 3–4
+datagrams to the ring while the client decapsulated, recovered by DTLS retransmission (+0.1 M idle;
+`n3_k1024_d87_pki1_rep5`). `XDEFS=-DDTLS_RX_SLOTS=24` (+12 KB static RAM) removes the drops; the
+table uses that run. Levels 1 and 3 fit the default ring.
+
+**wolfSSL bug found (RPK + `WOLFSSL_SMALL_CERT_VERIFY`):** `ProcessPeerCertParse` runs
+`wc_CheckCertSignature`, an X.509 parse, on every peer entry and fails the handshake with its
+result after `ParseCertRelative` has accepted the RPK (`ASN_PARSE_E`, -140). The vendored
+`internal.c` ignores that result when `isRPK` is set (guarded by `HAVE_RPK`; the type was already
+matched to the negotiated certificate type). The host build does not set small-cert-verify.
+
+Checks: host-side (`server_dtls` + a host client), a server that omits the intermediate fails
+with ASN_NO_SIGNER_E (-188), and a wrong pin fails with -329 on either side. On the target, the
+device rejects an unpinned server key with -329 (`n3_rpk_neg_*`). tshark decodes the RPK
+handshakes with certificate type Raw Public Key (0x02), no expert errors.
+
+Limitations (unchanged by N3, both cert modes): no validity-date check (`NO_ASN_TIME_CHECK`, the
+device has no RTC) and no revocation (no CRL/OCSP); the root and pins are compiled in.
+
+Evidence: `n3_pki44_rep10_*`, `n3_rpk44_rep10_*`, `n3_k768_d65_{pki0,pki1,rpk}_rep5_*`,
+`n3_k1024_d87_{pki0,pki1,pki1_rx24,rpk}_rep5_*`, `n3_prof_{base44,pki44}_*`, `n3_rpk_neg_*`,
+`n3_prod_*` (production after the change: 17.17 M full, 3.92 M resumed, 0 drops; `perf_check prod`
+passes). Self-signed (512, 44) is `n11_rep30_cache`.
+
+---
+
 ## § Session resumption — *next feature (placeholder)*
 
 DTLS 1.3 tickets (`HAVE_SESSION_TICKET`, both ends). Expected to dramatically lower the *resumed*

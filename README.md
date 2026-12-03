@@ -24,7 +24,7 @@ ML-KEM-512 + ML-DSA-44 (NIST level 1), the production build:
   cycles than the reference's server-auth-only handshake (19.3 M vs 21.0 M).
 - **4.9× faster than where this project started:** 633 ms (63.3 M cycles) with AES-128-GCM,
   down to 129 ms on the same server-auth setup.
-- **Firmware:** 405 KB of `.text` for the full client: DTLS 1.3, ML-KEM, ML-DSA sign and
+- **Firmware:** 407 KB of `.text` for the full client: DTLS 1.3, ML-KEM, ML-DSA sign and
   verify, ChaCha20-Poly1305, SHA-256/SHA-3.
 
 ¹ purge12, *A Post-Quantum DTLS1.3 Handshake on bare-metal RISC-V*, Table 1: 100 MHz LiteX
@@ -48,6 +48,24 @@ several tries: 95 % of full handshakes finish within 249 ms, and the slowest of 
 ms (34.1 M cycles). Decoding the signing key once at boot, instead of on every handshake, takes
 about 31 ms off each full handshake (ROADMAP N11). Levels 3 and 5 are single runs from before
 that change.
+
+### Certificates, CA chains and raw keys
+
+Production pins each side's self-signed ML-DSA certificate. The table compares the alternatives at
+level 1 with mutual auth and a full handshake, at the expected 4.25 signing attempts. The
+pinned-certificate row therefore sits above the 193 ms median:
+
+| How each side proves its key | Full handshake | vs pinned certificate | Bytes per session (down / up) |
+|---|---:|---:|---:|
+| CA-issued chain (root → intermediate → leaf), only the root trusted | 282 ms · 28.2 M cycles | +68 ms | 13.7 / 14.1 KB |
+| Pinned self-signed certificate (production) | 214 ms · 21.4 M cycles | — | 9.6 / 10.0 KB |
+| **Pinned raw public key** (RFC 7250) | **151 ms** · 15.1 M cycles | **−63 ms** | 6.8 / 7.3 KB |
+
+A real CA chain adds one more ML-DSA verify and about 4 KB in each direction. Raw public keys
+replace the certificate. They give the same trust as a pinned certificate, with one verify fewer
+and about 2.6 KB less per side. Resumption sends no certificates, so it stays at about 40 ms in all
+three modes. Neither certificate mode checks validity dates (the device has no clock) or
+revocation. Levels 3 and 5 scale the same way (ROADMAP N3).
 
 ### How the numbers are checked
 
@@ -76,6 +94,8 @@ Full tables, per-run evidence and the cost breakdown are in **[BENCHMARKS.md](BE
 - **Interrupt-driven networking:** an Ethernet interrupt drains the MAC while the CPU is busy
   with crypto, so the stock SoC with only 2 receive slots drops nothing.
 - **Security level is a build flag:** `make KEM=512|768|1024 DSA=44|65|87`.
+- **CA chains or raw keys:** `make PKI=1` authenticates both sides with a CA-issued chain (root →
+  intermediate → leaf). `make RPK=1` does it with RFC 7250 raw public keys pinned on both ends.
 
 ## Architecture
 
@@ -89,9 +109,8 @@ Full tables, per-run evidence and the cost breakdown are in **[BENCHMARKS.md](BE
 
 ## Where it's headed
 
-Next: ML-DSA signing cost and its tail, the cost of a realistic certificate chain (root and
-intermediate CA), faster Keccak, low-power idle (`wfi`), and later hardware acceleration of the
-crypto itself. The list is ranked by measured cycle share; see **[ROADMAP.md](ROADMAP.md)**.
+Next up: faster Keccak, low-power idle (`wfi`), and later, hardware acceleration of the crypto
+itself. The list is ranked by measured cycle share. See **[ROADMAP.md](ROADMAP.md)**.
 
 ## Getting started
 

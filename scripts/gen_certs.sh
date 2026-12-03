@@ -111,3 +111,71 @@ for ps in 65 87; do
   } > "$repo_root/boot/client_certs_mldsa$ps.h"
 done
 chmod 600 "$certs_dir"/*-key.* "$certs_dir"/mldsa*/*-key.* 2>/dev/null || true
+
+# --- PKI chain (ROADMAP N3: realistic CA cost) ---
+# Per level: root CA (self-signed) -> intermediate CA -> server and client leaves, all
+# ML-DSA-<level>, in host/certs/pki<level>/. The server sends leaf + intermediate
+# (server-chain.pem) and trusts only the root for client certs (ca-cert.pem); the
+# firmware (make PKI=1 DSA=<level>) trusts only the root (boot/certs_pki<level>.h) and
+# presents leaf + intermediate (boot/client_certs_pki<level>.h, gitignored: private key).
+# Intermediate CAs need keyUsage keyCertSign, so host wolfSSL needs --enable-certext.
+for ps in 44 65 87; do
+  d="$certs_dir/pki$ps"; mkdir -p "$d"
+  echo "Generating ML-DSA-$ps PKI chain in $d..."
+  ( cd "$repo_root" && "$tool_bin" "$d" ca  "PQC-DTLS-Root-CA" "$ps" \
+    && "$tool_bin" "$d" int "PQC-DTLS-Intermediate-CA" "$ps" "$d/ca" \
+    && "$tool_bin" "$d" server "192.168.1.100" "$ps" "$d/int" \
+    && "$tool_bin" "$d" client "riscv-client" "$ps" "$d/int" ) > /dev/null
+  cat "$d/server-cert.pem" "$d/int-cert.pem" > "$d/server-chain.pem"
+  cat "$d/client-cert.pem" "$d/int-cert.pem" > "$d/client-chain.pem"
+  cat "$d/client-cert.der" "$d/int-cert.der" > "$d/client-chain.der"
+  {
+    echo "/* Auto-generated: ML-DSA-$ps root CA (host/certs/pki$ps/ca-cert.der), the only trust"
+    echo " * anchor for make PKI=1 DSA=$ps. Regenerate: scripts/gen_certs.sh */"
+    echo "#ifndef CERTS_H"
+    echo "#define CERTS_H"
+    xxd -i -n server_cert_der "$d/ca-cert.der"
+    echo "#endif /* CERTS_H */"
+  } > "$repo_root/boot/certs_pki$ps.h"
+  {
+    echo "/* Auto-generated: ML-DSA-$ps client leaf + intermediate CA (DER chain) and the leaf's"
+    echo " * PRIVATE key, for make PKI=1 DSA=$ps. Gitignored, demo posture only."
+    echo " * Regenerate: scripts/gen_certs.sh */"
+    echo "#ifndef CLIENT_CERTS_H"
+    echo "#define CLIENT_CERTS_H"
+    xxd -i -n client_cert_der "$d/client-chain.der"
+    xxd -i -n client_key_der "$d/client-key.der"
+    echo "#endif /* CLIENT_CERTS_H */"
+  } > "$repo_root/boot/client_certs_pki$ps.h"
+done
+chmod 600 "$certs_dir"/pki*/*-key.* 2>/dev/null || true
+
+# --- Raw public keys (RFC 7250; ROADMAP N3 constrained-profile comparison) ---
+# Per level: server and client ML-DSA keys with no certificate, in host/certs/rpk<level>/.
+# Each side presents its SubjectPublicKeyInfo (<role>-rpk.der) and pins the other's.
+# boot/certs_rpk<level>.h holds the pinned server key, boot/client_certs_rpk<level>.h
+# the client's own key pair (gitignored). Host wolfSSL needs --enable-rpk.
+for ps in 44 65 87; do
+  d="$certs_dir/rpk$ps"; mkdir -p "$d"
+  echo "Generating ML-DSA-$ps raw public keys in $d..."
+  ( cd "$repo_root" && "$tool_bin" "$d" server "192.168.1.100" "$ps" \
+    && "$tool_bin" "$d" client "riscv-client" "$ps" ) > /dev/null
+  {
+    echo "/* Auto-generated: pinned ML-DSA-$ps server raw public key (host/certs/rpk$ps/server-rpk.der)"
+    echo " * for make RPK=1 DSA=$ps. Regenerate: scripts/gen_certs.sh */"
+    echo "#ifndef CERTS_H"
+    echo "#define CERTS_H"
+    xxd -i -n server_cert_der "$d/server-rpk.der"
+    echo "#endif /* CERTS_H */"
+  } > "$repo_root/boot/certs_rpk$ps.h"
+  {
+    echo "/* Auto-generated: ML-DSA-$ps client raw public key and PRIVATE key, for make RPK=1"
+    echo " * DSA=$ps. Gitignored, demo posture only. Regenerate: scripts/gen_certs.sh */"
+    echo "#ifndef CLIENT_CERTS_H"
+    echo "#define CLIENT_CERTS_H"
+    xxd -i -n client_cert_der "$d/client-rpk.der"
+    xxd -i -n client_key_der "$d/client-key.der"
+    echo "#endif /* CLIENT_CERTS_H */"
+  } > "$repo_root/boot/client_certs_rpk$ps.h"
+done
+chmod 600 "$certs_dir"/rpk*/*-key.* 2>/dev/null || true

@@ -40,3 +40,7 @@ handshake_compute,x1024_44,25196279,75,2026-12-03,n12_1024_44,N12 cross pair (10
 resumed_compute,x1024_44,8759451,10,2026-12-03,n12_1024_44,N12 cross pair (1024;44); blog 8049218
 handshake_compute,x512_87,43749006,75,2026-12-03,n12_512_87,N12 cross pair (512;87) mutual; 1 run (sign 13.2M); blog 39449096
 resumed_compute,x512_87,3847793,10,2026-12-03,n12_512_87,N12 cross pair (512;87); blog 8137365
+handshake_compute,pki44,36316009,25,2026-12-03,n3_pki44_rep10,N3 CA chain (root->int->leaf) both sides; worst of 10 (11 sign attempts); rest of handshake 23.15M; tol covers the sign tail
+resumed_compute,pki44,3998090,10,2026-12-03,n3_pki44_rep10,N3 CA chain; resumption sends no certs (unchanged vs prod)
+handshake_compute,rpk44,25433461,25,2026-12-03,n3_rpk44_rep10,N3 RFC 7250 raw public keys both sides pinned; worst of 10; rest of handshake 10.06M
+resumed_compute,rpk44,3876720,10,2026-12-03,n3_rpk44_rep10,N3 RPK; resumed

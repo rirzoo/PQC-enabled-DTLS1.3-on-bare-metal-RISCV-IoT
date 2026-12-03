@@ -116,8 +116,10 @@ git checkout v5.8.4-stable   # or the current release; verified against 5.8.4
 ./autogen.sh
 ./configure --enable-tls13 --enable-dtls --enable-dtls13 --enable-dtls-frag-ch \
     --enable-mlkem --enable-dilithium --enable-certgen --enable-keygen \
+    --enable-certext --enable-rpk \
     --enable-experimental --enable-curve25519 --enable-ed25519 \
-    --enable-session-ticket CPPFLAGS="-DWOLFSSL_DTLS13_NO_HRR_ON_RESUME"
+    --enable-session-ticket \
+    CPPFLAGS="-DWOLFSSL_DTLS13_NO_HRR_ON_RESUME -DWOLFSSL_ALWAYS_VERIFY_CB"
 make -j"$(nproc)"
 cd ../..
 ```
@@ -130,6 +132,10 @@ authentication: the host mints and serves an ML-DSA-signed cert, and `scripts/ge
 (step 7) links this build to generate it (the system OpenSSL cannot mint ML-DSA certs).
 `--enable-session-ticket` lets the server issue resumption tickets. `WOLFSSL_DTLS13_NO_HRR_ON_RESUME`
 lets it skip the cookie round trip when a client resumes with a valid ticket.
+`--enable-certext` lets the certificate tool mark the intermediate CA as allowed to sign
+certificates (keyUsage keyCertSign). wolfSSL requires this of every CA below the root.
+`--enable-rpk` and `WOLFSSL_ALWAYS_VERIFY_CB` support the raw public key comparison
+(`make RPK=1`). The server pins the client's key in its verify callback.
 
 ## 7. Generate the certificates (ML-DSA)
 
@@ -152,7 +158,13 @@ It writes:
 - ML-DSA-65 and ML-DSA-87 server and client identities in `host/certs/mldsa65/` and
   `host/certs/mldsa87/`, with the trust anchors `boot/certs_mldsa65.h`, `boot/certs_mldsa87.h` and
   the client headers `boot/client_certs_mldsa65.h`, `boot/client_certs_mldsa87.h`, which hold the
-  client cert and private key and are gitignored. These are used at the higher security levels.
+  client cert and private key and are gitignored. These are used at the higher security levels;
+- for each level (44, 65, 87), a CA-signed chain in `host/certs/pki<level>/` (root CA,
+  intermediate CA, server and client leaves). `boot/certs_pki<level>.h` holds the root, the
+  device's only trust anchor. The gitignored `boot/client_certs_pki<level>.h` holds the client
+  leaf, intermediate and private key. `make PKI=1` uses them;
+- for each level, raw public keys in `host/certs/rpk<level>/`, with `boot/certs_rpk<level>.h` (the
+  pinned server key) and the gitignored `boot/client_certs_rpk<level>.h`. `make RPK=1` uses them.
 
 Then rebuild the firmware so it embeds the new certs:
 
@@ -251,6 +263,10 @@ for per-operation cycle counts, `PROFILE=1` for PC sampling (read with `scripts/
 points the server at the matching identity (`DTLS_CERT_DIR=certs/mldsa65` or `certs/mldsa87`).
 With ML-KEM-768 or ML-KEM-1024 the ClientHello can need two datagrams; the server accepts that
 once the cookie checks out. Results are in `BENCHMARKS.md` § Security-level matrix.
+`PKI=1` selects the CA-signed chain, and `RPK=1` selects the raw public keys. `hs_run.sh` points
+the server at the matching directory (`certs/pki<level>` or `certs/rpk<level>`). At ML-DSA-87, a
+chain needs `XDEFS=-DDTLS_RX_SLOTS=24`, because the server's flight no longer fits the default
+16-slot receive ring. Results are in `BENCHMARKS.md` § Certificate chain cost.
 
 The earlier ML-DSA-44 transport benchmark (interrupt vs polled RX, RX-slot counts) predates the
 current setup. You can still rerun it with `bash scripts/run_mldsa_bench.sh` (needs sudo and a

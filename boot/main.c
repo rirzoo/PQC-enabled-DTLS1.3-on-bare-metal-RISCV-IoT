@@ -119,6 +119,18 @@ static int load_sign_key(WOLFSSL_CTX *ctx)
 }
 #endif
 
+#ifdef DTLS_RPK
+/* wolfSSL does not authenticate a raw public key (it leaves that to DANE), so pin it:
+ * with WOLFSSL_ALWAYS_VERIFY_CB this runs on the server's leaf entry, and certs[0]
+ * is that entry's DER, the server's SubjectPublicKeyInfo. */
+static int rpk_pin_cb(int preverify, WOLFSSL_X509_STORE_CTX *st)
+{
+    (void)preverify;
+    return st->totalCerts > 0 && st->certs[0].length == server_cert_der_len &&
+           memcmp(st->certs[0].buffer, server_cert_der, server_cert_der_len) == 0;
+}
+#endif
+
 /* New DTLS 1.3 client session; resumes `sess` when non-NULL. */
 static WOLFSSL *new_session(WOLFSSL_CTX *ctx, WOLFSSL_SESSION *sess)
 {
@@ -319,18 +331,32 @@ int main(void)
     }
     dtls_io_register(ctx);
 
-    /* Trust the server's certificate (embedded DER CA). */
+#ifdef DTLS_RPK
+    /* RFC 7250 raw public keys both ways; server_cert_der is the pinned server key. */
+    {
+        char ctype[] = { WOLFSSL_CERT_TYPE_RPK };
+        if (wolfSSL_CTX_set_server_cert_type(ctx, ctype, 1) != WOLFSSL_SUCCESS ||
+            wolfSSL_CTX_set_client_cert_type(ctx, ctype, 1) != WOLFSSL_SUCCESS) {
+            printf("FATAL: RPK cert type setup failed\n");
+            return -1;
+        }
+        wolfSSL_CTX_set_verify(ctx, WOLFSSL_VERIFY_PEER, rpk_pin_cb);
+    }
+#else
+    /* Trust anchor (embedded DER): the server's self-signed cert, or the root CA with PKI=1. */
     if (wolfSSL_CTX_load_verify_buffer(ctx, server_cert_der, server_cert_der_len,
                                        WOLFSSL_FILETYPE_ASN1) != WOLFSSL_SUCCESS) {
         printf("FATAL: load_verify_buffer failed\n");
         return -1;
     }
+#endif
 
 #ifdef DTLS_MUTUAL_AUTH
-    /* Mutual auth: present our own ML-DSA-44 client cert + key so we can answer
-     * the server's CertificateRequest and sign a CertificateVerify. */
-    if (wolfSSL_CTX_use_certificate_buffer(ctx, client_cert_der, client_cert_der_len,
-                                           WOLFSSL_FILETYPE_ASN1) != WOLFSSL_SUCCESS) {
+    /* Mutual auth: present our own ML-DSA client cert + key so we can answer the
+     * server's CertificateRequest and sign a CertificateVerify. client_cert_der is
+     * concatenated DER: the leaf alone, or leaf + intermediate CA with make PKI=1. */
+    if (wolfSSL_CTX_use_certificate_chain_buffer_format(ctx, client_cert_der,
+            client_cert_der_len, WOLFSSL_FILETYPE_ASN1) != WOLFSSL_SUCCESS) {
         printf("FATAL: use_certificate_buffer (client) failed\n");
         return -1;
     }
